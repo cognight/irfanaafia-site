@@ -507,6 +507,15 @@ function parts(it){const W=it.w*IN,D=it.d*IN,x0=-W/2,y0=-D/2,x1=W/2,y1=D/2,s=Mat
 function toWorld(it,lx,ly){const a=it.rot*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return[it.x+lx*c-ly*s,it.y+lx*s+ly*c];}
 function footPolys(it,shrink){const k=shrink||0;return parts(it).map(([a,b,c,d])=>[[a+k,b+k],[c-k,b+k],[c-k,d-k],[a+k,d-k]].map(([x,y])=>toWorld(it,x,y)));}
 let OBST=null;
+// Where a glass wall is split (Nov 27, from listing photos 03, 05, 09 and 11): its corners, the rooms that meet it and the balcony door,
+// with panes about 3 ft wide in between. The 2D ticks and the 3D frames both use this.
+function glassLayout(g){const dx=g.b[0]-g.a[0],dy=g.b[1]-g.a[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,cuts=[0,1];
+ for(const r of GEO.rooms)for(const[x,y]of r.poly){const t=((x-g.a[0])*ux+(y-g.a[1])*uy)/L,d=Math.abs((x-g.a[0])*uy-(y-g.a[1])*ux);if(t>.01&&t<.99&&d<6)cuts.push(t);}
+ const door=g.door?[(g.door[0]-g.a[0])/dx,(g.door[1]-g.a[0])/dx].sort((p,q)=>p-q):null;if(door)cuts.push(...door);
+ const cs=[...new Set(cuts.map(t=>+t.toFixed(4)))].sort((p,q)=>p-q),runs=[],posts=[];
+ for(let i=0;i<cs.length-1;i++){const t0=cs[i],t1=cs[i+1];if(t1-t0<.002)continue;const isDoor=!!door&&Math.abs(t0-door[0])<.002&&Math.abs(t1-door[1])<.002;runs.push([t0,t1,isDoor]);
+  posts.push(t0);if(!isDoor){const n=Math.max(1,Math.round((t1-t0)*L/U/3));for(let k=1;k<n;k++)posts.push(t0+(t1-t0)*k/n);}}
+ posts.push(1);return{L,ux,uy,runs,posts:[...new Set(posts.map(t=>+t.toFixed(4)))],door};}
 function buildObstacles(){const o=[];for(const w of GEO.walls)o.push({name:'a wall',poly:segPoly(w.a,w.b,w.t,true)});for(const g of GEO.glass)o.push({name:'the glass wall',poly:segPoly(g.a,g.b,.3,true)});
  for(const c of GEO.closets)o.push({name:'a closet front',poly:segPoly(c.a,c.b,.15,false)});o.push({name:'the shaft',poly:GEO.shaft});const K=GEO.kitchen;o.push({name:'the kitchen',poly:R(K.x0,K.fridge[0],K.x1,K.base[1])});
  for(const[cx,cy]of GEO.columns)o.push({name:'a column',c:[cx,cy],r:GEO.colR});return o;}
@@ -592,7 +601,7 @@ function drawPlan(){
   const seg=(s0,s1)=>{const a=g.door?[s0,g.a[1]]:g.a,b=g.door?[s1,g.b[1]]:g.b;el('line',{class:'glass',x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:GLASSC,'stroke-width':o*2,'stroke-opacity':.7},gG);
    for(const s of[-1,1])el('line',{x1:a[0]-uy*o*s,y1:a[1]+ux*o*s,x2:b[0]-uy*o*s,y2:b[1]+ux*o*s,stroke:INK,'stroke-width':.9},gG);};
   for(const[s0,s1]of runs)seg(s0,s1);
-  const n=Math.round(L/(3.4*U));for(let i=0;i<=n;i++){const x=g.a[0]+dx*i/n,y=g.a[1]+dy*i/n;if(g.door&&x>g.door[0]-4&&x<g.door[1]+4)continue;el('line',{x1:x-uy*5,y1:y+ux*5,x2:x+uy*5,y2:y-ux*5,stroke:INK,'stroke-width':1.6},gG);}
+  for(const t of glassLayout(g).posts){const x=g.a[0]+dx*t,y=g.a[1]+dy*t;el('line',{class:'mullion',x1:x-uy*5,y1:y+ux*5,x2:x+uy*5,y2:y-ux*5,stroke:INK,'stroke-width':1.6},gG);}
   if(g.door){const y=g.a[1],m=(g.door[0]+g.door[1])/2;el('rect',{x:g.door[0],y:y-4.5,width:m+8-g.door[0],height:3,fill:'#fff',stroke:INK,'stroke-width':.9},gG);el('rect',{x:m-8,y:y+1.5,width:g.door[1]-m+8,height:3,fill:'#fff',stroke:INK,'stroke-width':.9},gG);
    txt(m,y-11,'Sliding door',{'font-size':10,fill:FINE},gG);}}
  // columns: solid, like the walls
@@ -1588,6 +1597,42 @@ T('wall corners show in 3D: walls facing different ways are shaded differently',
   r.fillLights=T3.fill1.isDirectionalLight&&!T3.fill1.castShadow&&T3.fill1.intensity>0;
  }finally{T3.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));resize3D();[sunDoy,sunMin]=saved;setRoomLight(L0,true);loadLayout(snap);changed();setView3D('orbit');applySun();show2D();}
  const o=okR(r,4,det.join('; '));if(!o.ok)o.detail+=' ('+det.join('; ')+')';return o;});
+T('a more real apartment: ceiling, finishes, edge shading, sky',async()=>{if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};
+ const saved=[sunDoy,sunMin],L0=roomLight,snap=serialize(),r={},det=[];
+ try{const R=T3.renderer,gl=R.getContext(),cam=T3.camera,px=new Uint8Array(4),c=T3.counts;R.setPixelRatio(1);R.setSize(800,600,false);cam.aspect=800/600;cam.updateProjectionMatrix();
+  S.items=[];S.sel=null;changed();setWalls('full');setView3D('orbit');T3.scene.updateMatrixWorld(true);
+  const first=(o,d)=>new THREE.Raycaster(new THREE.Vector3(...o),new THREE.Vector3(...d)).intersectObjects(T3.scene.children,true).find(h=>h.object.isMesh&&h.object.visible!==false&&(()=>{for(let p=h.object;p;p=p.parent)if(p.visible===false)return false;return true;})()&&h.object.material.colorWrite!==false&&!h.object.material.transparent);
+  const up=first([560/U,5,520/U],[0,1,0]),down=first([560/U,40,520/U],[0,-1,0]);
+  r.ceiling=c.ceilings===GEO.rooms.length&&!!up&&up.object.userData.ceiling===1&&Math.abs(up.distance-(CEIL-5))<.05&&!!down&&!down.object.userData.ceiling;
+  det.push('ceiling from inside at '+(up?up.distance.toFixed(2):'none')+' ft up');
+  r.finishes=!!(T3.mats.wood.map&&T3.mats.wood.map.image.width===1024&&T3.mats.carpet.map&&T3.mats.tile.map&&T3.mats.granite.map&&T3.mats.cab.map&&T3.mats.ceil);
+  // the floor in the top view: honey oak, and darker along the bathroom wall than in the open (edge shading)
+  sunMin=0;setRoomLight(1,true);applySun();setView3D('top');T3.controls.update();cam.updateMatrixWorld();R.render(T3.scene,cam);
+  const lum=(x,y)=>{const v=new THREE.Vector3(x/U,.02,y/U).project(cam);gl.readPixels(Math.floor((v.x+1)/2*gl.drawingBufferWidth),Math.floor((v.y+1)/2*gl.drawingBufferHeight),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return[px[0],px[1],px[2]];};
+  const L=p=>.2126*p[0]+.7152*p[1]+.0722*p[2];let near=0,far=0,n=0,honey=true;
+  for(let x=470;x<=580;x+=10){const a=lum(x,339),b=lum(x,420);near+=L(a);far+=L(b);n++;if(!(b[0]>b[1]&&b[1]>b[2]&&b[0]>140))honey=false;}
+  near/=n;far/=n;r.honeyOak=honey;r.edgeShading=c.aoStrips>40&&near<far*.93;det.push(`floor by the wall ${near.toFixed(0)} vs open floor ${far.toFixed(0)} (${c.aoStrips} edge strips)`);
+  // the ceiling lights glow with the Lights slider
+  setRoomLight(0,true);const e0=T3.mats.bulb.emissiveIntensity;setRoomLight(1,true);const e1=T3.mats.bulb.emissiveIntensity;r.ceilingLightsFollowSlider=e1>e0+1;
+  // the sky shows only at eye level
+  setView3D('orbit');const hidOrbit=!T3.dome.visible;walkTo(560,600);finishAnim();r.skyAtEyeLevelOnly=hidOrbit&&T3.dome.visible;setView3D('orbit');r.skyHidesAgain=!T3.dome.visible;
+ }finally{T3.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));resize3D();[sunDoy,sunMin]=saved;setRoomLight(L0,true);loadLayout(snap);changed();setView3D('orbit');applySun();show2D();}
+ const o=okR(r,7,det.join('; '));if(!o.ok)o.detail+=' ('+det.join('; ')+')';return o;});
+T('window frames and the balcony door match the listing photos',async()=>{const r={},det=[];
+ const lays=GEO.glass.map(glassLayout),widths=[];lays.forEach(l=>{for(const[t0,t1,d]of l.runs)if(!d){const n=Math.max(1,Math.round((t1-t0)*l.L/U/3));widths.push((t1-t0)*l.L/U/n);}});
+ r.panesAbout3ft=widths.length>=5&&widths.every(w=>w>=1.5&&w<=3.6)&&widths.filter(w=>w>=2.5).length>=widths.length-1;det.push('panes '+widths.map(w=>w.toFixed(1)).join(', ')+' ft');
+ const posts=lays.reduce((s,l)=>s+l.posts.length,0);r.planTicks=svg.querySelectorAll('#gGlass .mullion, .mullion').length===posts;
+ if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};
+ const by={};T3.tall.traverse(o=>{for(const k of['lowBar','headRail','blinds','mullion','doorFrame','doorPull'])if(o.userData[k])(by[k]=by[k]||[]).push(o);});
+ const nonDoor=lays.reduce((s,l)=>s+l.runs.filter(x=>!x[2]).length,0);
+ r.lowBar=(by.lowBar||[]).length===nonDoor&&by.lowBar.every(m=>m.position.y>2.3&&m.position.y<2.7);
+ r.headRailAtDoorHeight=(by.headRail||[]).length===GEO.glass.length&&by.headRail.every(m=>Math.abs(m.position.y-7.45)<.02);
+ r.blindsAbove=(by.blinds||[]).length===GEO.glass.length&&by.blinds.every(m=>m.material.transparent&&!m.castShadow&&m.position.y>7.5);
+ r.mullions=(by.mullion||[]).length===posts;
+ const g=GEO.glass.find(x=>x.door),dm=(g.door[0]+g.door[1])/2,pull=(by.doorPull||[])[0];
+ r.slidingDoor=(by.doorFrame||[]).length===8&&!!pull&&pull.position.x*U<dm&&pull.position.z*U<g.a[1]&&Math.abs(pull.position.y-3.5)<.01;
+ det.push(`${posts} uprights, ${(by.doorFrame||[]).length} door frame parts`);show2D();
+ const o=okR(r,7,det.join('; '));if(!o.ok)o.detail+=' ('+det.join('; ')+')';return o;});
 T('double-click the plan to stand there in 3D',async()=>{const r={},snap=serialize();
  try{S.items=[];S.sel=null;changed();const m=svg.getScreenCTM();svg.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,clientX:m.a*700+m.e,clientY:m.d*650+m.f}));
   const t0=performance.now();while(!(T3&&T3.walk&&S.view==='3d'&&!T3.anim)&&performance.now()-t0<8000){finishAnim();await new Promise(res=>setTimeout(res,50));}
@@ -1643,7 +1688,7 @@ function build3D(OrbitControls){
  const M=(color,o)=>{const m=new THREE.MeshStandardMaterial(Object.assign({color,roughness:.85},o||{}));m.userData.shared=true;return m;};
  const hidden=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});hidden.userData.shared=true;
  const mats={wall:M('#f3f1ec'),wood:M('#ffffff',{map:woodTexture()}),carpet:M('#cfc6b8',{roughness:1}),tile:M('#dde2e4',{roughness:.5}),deck:M('#b48a5c'),slab:M('#9a9ea1'),
-  glass:M('#a9d2e6',{transparent:true,opacity:.2,depthWrite:false,roughness:.1}),bronze:M('#4a3b2e',{roughness:.6,metalness:.2}),column:M('#eceae5'),
+  glass:M('#a9d2e6',{transparent:true,opacity:.2,depthWrite:false,roughness:.1}),bronze:M('#7a7064',{roughness:.45,metalness:.3}),column:M('#eceae5'),
   cab:M('#8b7560'),cab2:M('#efece6'),granite:M('#8e9295',{roughness:.45}),steel:M('#aab0b4',{roughness:.35,metalness:.25}),black:M('#232527',{roughness:.5}),
   white:M('#f7f7f5',{roughness:.35}),mirror:M('#d9e3e8',{roughness:.12,metalness:.3}),water:M('#cfe4ee',{roughness:.2}),dark:M('#3a3f44',{roughness:.4})};
  const tall=new THREE.Group(),upper=new THREE.Group(),fixed=new THREE.Group(),furn=new THREE.Group();scene.add(tall,upper,fixed,furn);
@@ -1669,13 +1714,25 @@ function build3D(OrbitControls){
   const dx=c.b[0]-c.a[0],dy=c.b[1]-c.a[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux,pk=[c.a[0]-ux*L/2,c.a[1]-uy*L/2];   // open closet: panels pushed aside
   for(const[o,sh]of[[3.2,0],[6,2]])bar([pk[0]+nx*o-ux*sh,pk[1]+ny*o-uy*sh],[c.a[0]+nx*o-ux*sh,c.a[1]+ny*o-uy*sh],0,7.95,.08,mats.cab2,tall);
   bar([pk[0]+nx*4.6,pk[1]+ny*4.6],[c.b[0]+nx*4.6,c.b[1]+ny*4.6],7.95,8.05,.16,mats.black,tall,false,false);}
- // glass walls: panes (no shadow), bronze frames, rail at 7.3 ft, mullions about every 3.4 ft, balcony slider
- for(const gw of GEO.glass){const a=gw.a,b=gw.b,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)/U;
-  const runs=gw.door?[[a,[gw.door[0],a[1]]],[[gw.door[0],a[1]],[gw.door[1],a[1]]],[[gw.door[1],a[1]],b]]:[[a,b]];
-  for(const[p,q]of runs){const pane=bar(p,q,.2,CEIL-.25,.05,mats.glass,tall,false,false);pane.renderOrder=2;counts.glass++;}
-  bar(a,b,0,.2,.3,mats.bronze,tall,true);bar(a,b,CEIL-.25,CEIL,.3,mats.bronze,tall,true);bar(a,b,7.25,7.35,.14,mats.bronze,tall);
-  const n=Math.max(1,Math.round(L/3.4)),ts=[];for(let i=0;i<=n;i++)ts.push(i/n);if(gw.door){const t0=(gw.door[0]-a[0])/dx,t1=(gw.door[1]-a[0])/dx;ts.push(t0,t1,(t0+t1)/2);}
-  for(const t of ts){const m=new THREE.Mesh(new THREE.BoxGeometry(.15,CEIL,.25),mats.bronze);m.position.set((a[0]+dx*t)/U,CEIL/2,(a[1]+dy*t)/U);m.rotation.y=Math.atan2(-dy,dx);add(m,tall);}}
+ // glass walls (Nov 27, matched to listing photos 03, 05, 09 and 11): bronze-grey frames; panes about 3 ft wide split at the corners, at the rooms and at the door;
+ // a low bar about 2.5 ft up; a head rail at door height (7.45 ft) with the rolled-up blinds above it;
+ // and a two-panel sliding door with its own frames: the half toward the corner slides just inside the other, with a pull at its latch edge (photo 03)
+ const HEAD=7.45;mats.blind=M('#ecebe7',{roughness:.95,transparent:true,opacity:.9});
+ for(const gw of GEO.glass){const lay=glassLayout(gw),a=gw.a,b=gw.b,dx=b[0]-a[0],dy=b[1]-a[1],P=t=>[a[0]+dx*t,a[1]+dy*t],rot=Math.atan2(-dy,dx);
+  const mid=P(.5),sg=pointIn(GEO.outline,mid[0]-lay.uy*20,mid[1]+lay.ux*20)?1:-1,nx=-lay.uy*sg,ny=lay.ux*sg,In=(p,o)=>[p[0]+nx*o,p[1]+ny*o];
+  for(const[t0,t1]of lay.runs){const pane=bar(P(t0),P(t1),.2,CEIL-.25,.05,mats.glass,tall,false,false);pane.renderOrder=2;counts.glass++;}
+  bar(a,b,0,.2,.3,mats.bronze,tall,true);bar(a,b,CEIL-.25,CEIL,.3,mats.bronze,tall,true);
+  bar(a,b,HEAD-.06,HEAD+.06,.24,mats.bronze,tall).userData.headRail=1;
+  const bl=bar(In(a,.16*U),In(b,.16*U),HEAD+.07,CEIL-.26,.05,mats.blind,tall,false,false);bl.userData.blinds=1;bl.renderOrder=3;
+  for(const[t0,t1,isDoor]of lay.runs)if(!isDoor)bar(P(t0),P(t1),2.38,2.56,.18,mats.bronze,tall).userData.lowBar=1;
+  const post=(p,h0,h1,w,d,tag)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h1-h0,d),mats.bronze);m.position.set(p[0]/U,(h0+h1)/2,p[1]/U);m.rotation.y=rot;m.userData[tag]=1;add(m,tall);return m;};
+  for(const t of lay.posts)post(P(t),0,CEIL,.16,.26,'mullion');
+  if(lay.door){const[d0,d1]=lay.door,dm=(d0+d1)/2,ov=1.5*IN/lay.L,hd=HEAD-.06;
+   const panel=(s0,s1,off,slide)=>{const p0=In(P(s0),off),p1=In(P(s1),off);
+    bar(p0,p1,.2,.42,.14,mats.bronze,tall).userData.doorFrame=1;bar(p0,p1,hd-.2,hd,.14,mats.bronze,tall).userData.doorFrame=1;
+    post(p0,.2,hd,.2,.14,'doorFrame');post(p1,.2,hd,.2,.14,'doorFrame');
+    if(slide){const hp=In(P(s0+.2*U/lay.L),off+.11*U),h=new THREE.Mesh(new THREE.BoxGeometry(.05,1.1,.07),mats.black);h.position.set(hp[0]/U,3.5,hp[1]/U);h.rotation.y=rot;h.userData.doorPull=1;add(h,tall,false);}};
+   panel(dm-ov,d1,0,false);panel(d0,dm+ov,.2*U,true);}}
  for(const[cx,cy]of GEO.columns){const m=new THREE.Mesh(new THREE.CylinderGeometry(GEO.colR/U,GEO.colR/U,CEIL,28),mats.column);m.position.set(cx/U,CEIL/2,cy/U);add(m,tall);counts.columns++;}
  // balcony: wood deck, glass railing 3.5 ft, slab of the balcony above (invisible, casts shade)
  const B=GEO.balcony;boxAt(B.x0,800,B.x1,B.y1,-.45,-.06,mats.deck);counts.balcony++;
@@ -1790,7 +1847,7 @@ function build3D(OrbitControls){
  // light: sky fill plus one shadow-casting sun
  const hemi=new THREE.HemisphereLight(0xffffff,0xb8a68c,1.1),amb=new THREE.AmbientLight(0xffffff,.25);scene.add(hemi,amb);
  // two soft lights from different sides, no shadows (Nov 27): walls facing each of the four ways get their own shade, so corners show (sky light alone lights every wall the same)
- const fill1=new THREE.DirectionalLight(0xfff4e6,.5),fill2=new THREE.DirectionalLight(0xe8eefa,.25);fill1.position.set(.6,0,.74);fill2.position.set(-.8,0,-.5);   // level: they shade walls and the sides of furniture, never the floor
+ const fill1=new THREE.DirectionalLight(0xfffaf3,.5),fill2=new THREE.DirectionalLight(0xe8eefa,.25);fill1.position.set(.6,0,.74);fill2.position.set(-.8,0,-.5);   // level: they shade walls and the sides of furniture, never the floor
  scene.add(fill1,fill2);
  const sun=new THREE.DirectionalLight(0xfff1dc,2.2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:200});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
  const tgt=new THREE.Object3D();tgt.position.set(21.5,0,17);scene.add(tgt,sun);sun.target=tgt;
@@ -1806,11 +1863,77 @@ function build3D(OrbitControls){
   if(id){select(id);const it=getItem(id),p=floorAt(e);if(it&&p&&!it.locked){d3={id,dx:it.x-p.x*U,dy:it.y-p.z*U};e.preventDefault();e.stopPropagation();}}else down={x:e.clientX,y:e.clientY};},{capture:true});
  addEventListener('pointermove',e=>{if(!d3)return;const p=floorAt(e);if(!p)return;moveItem(d3.id,p.x*U+d3.dx,p.z*U+d3.dy);sync3D();updateEditor();});
  // a click on the floor (or on a wall, which means just in front of it) walks there
- const floorPick=e=>{setRay(e);const tg=[];scene.traverse(o=>{if(!o.isMesh)return;for(let p=o;p;p=p.parent)if(p.visible===false||p===furn||p===shade)return;if(o.material.colorWrite===false||o.material.transparent)return;tg.push(o);});
+ const floorPick=e=>{setRay(e);const tg=[];scene.traverse(o=>{if(!o.isMesh||o.userData.ceiling)return;for(let p=o;p;p=p.parent)if(p.visible===false||p===furn||p===shade)return;if(o.material.colorWrite===false||o.material.transparent)return;tg.push(o);});
   const h=ray.intersectObjects(tg,false)[0];if(!h)return null;let x=h.point.x,z=h.point.z;if(h.point.y>.3){const d=new THREE.Vector3(ray.ray.direction.x,0,ray.ray.direction.z).normalize();x-=d.x*1.6;z-=d.z*1.6;}return[x*U,z*U];};
  addEventListener('pointerup',e=>{if(d3){d3=null;changed();return;}if(down&&S.view==='3d'){const m=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(m<4&&e.target===renderer.domElement){if(S.sel)select(null);const p=floorPick(e);if(p)walkTo(p[0],p[1]);}}});
+ const T3sky={};
+ // ---- a more real apartment (Nov 27), matched to the listing photos:
+ // white walls and a white ceiling, honey oak planks, light wood kitchen, granite, carpet, bathroom tile,
+ // soft shading where walls meet the floor and ceiling, and at eye level a sky with haze far below (26 floors up)
+ {
+  const prng=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+  const aniso=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  const tex=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);
+   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso;if(rep)t.repeat.set(rep,rep);return t;};
+  // honey oak: 6 in planks running toward the entry (as in photos 03 and 06), random lengths, grain and seams; the picture is 4 ft square and wraps without a seam
+  const oak=tex(1024,2048,(x,W,H)=>{const pw=W/8,r=prng(11);
+   for(let i=0;i<8;i++){let y=-r()*H;const end=y+H;
+    while(y<end-1){const len=Math.min(640+r()*900,end-y),k=r(),base=[219+k*20,190+k*18,146+k*16].map(v=>v|0),y0=y;
+     const seg=yy=>{x.fillStyle=`rgb(${base})`;x.fillRect(i*pw,yy,pw,len);const gr=prng((i*977+(y0|0)*13)>>>0);
+      for(let g=0;g<16;g++){const gx=i*pw+3+gr()*(pw-6),a=.035+gr()*.07,wv=70+gr()*60,amp=1+gr()*2.5;x.strokeStyle=`rgba(125,86,45,${a})`;x.lineWidth=.6+gr()*1.6;x.beginPath();x.moveTo(gx,yy);for(let t=0;t<=len;t+=32)x.lineTo(gx+Math.sin((t+g*41)/wv)*amp,yy+t);x.stroke();}
+      x.fillStyle='rgba(95,62,30,.30)';x.fillRect(i*pw,yy+len-2,pw,2);};
+     seg(y0);seg(y0+H);y+=len;}
+    x.fillStyle='rgba(95,62,30,.36)';x.fillRect(i*pw+pw-1.5,0,1.5,H);}},.25);
+  oak.repeat.set(.25,.125);
+  mats.wood.map=oak;mats.wood.color.set('#ffffff');mats.wood.roughness=.5;mats.wood.needsUpdate=true;
+  // beige-grey carpet with a fine stipple
+  const carpet=tex(256,256,(x,W,H)=>{const r=prng(5);x.fillStyle='#cdc4b6';x.fillRect(0,0,W,H);
+   for(let i=0;i<9000;i++){const v=r();x.fillStyle=v<.5?`rgba(150,138,120,${.08+r()*.12})`:`rgba(246,241,232,${.06+r()*.1})`;x.fillRect(r()*W,r()*H,1+r()*1.5,1+r()*1.5);}},.6);
+  mats.carpet.map=carpet;mats.carpet.color.set('#ffffff');mats.carpet.needsUpdate=true;
+  // bathroom and laundry floors: 12 x 24 in tiles in a running bond with light grout (the picture is 4 ft square)
+  const tile=tex(512,512,(x,W,H)=>{const r=prng(3),tw=W/4,th=W/2;x.fillStyle='#bdb7ad';x.fillRect(0,0,W,H);
+   for(let row=0;row<4;row++)for(let col=-1;col<=2;col++){const ox=(row%2)*th/2,k=r();x.fillStyle=`rgb(${(214+k*10)|0},${(210+k*10)|0},${(202+k*10)|0})`;x.fillRect(col*th+ox+2,row*tw+2,th-4,tw-4);}},.25);
+  mats.tile.map=tile;mats.tile.color.set('#ffffff');mats.tile.roughness=.45;mats.tile.needsUpdate=true;
+  // speckled granite counters (photos 03 and 04), 2 ft per picture
+  const granite=tex(512,512,(x,W,H)=>{const r=prng(9),cs=['#4a4542','#2f2c2a','#b9b2a8','#d8d2c8','#7a6a5a','#a08f7c'];x.fillStyle='#8f8a84';x.fillRect(0,0,W,H);
+   for(let i=0;i<14000;i++){x.fillStyle=cs[(r()*cs.length)|0];x.globalAlpha=.35+r()*.5;const s=1+r()*3.5;x.fillRect(r()*W,r()*H,s,s*(.6+r()*.8));}x.globalAlpha=1;},1);
+  mats.granite.map=granite;mats.granite.color.set('#ffffff');mats.granite.roughness=.35;mats.granite.needsUpdate=true;
+  // kitchen cabinets: light greige wood with a horizontal grain (photos 03 and 04), 2 ft per picture
+  const cabT=tex(512,256,(x,W,H)=>{const r=prng(21);x.fillStyle='#c4b49d';x.fillRect(0,0,W,H);
+   for(let g=0;g<70;g++){const gy=r()*H;x.strokeStyle=`rgba(${(118+r()*30)|0},${(98+r()*20)|0},${(78+r()*20)|0},${.05+r()*.1})`;x.lineWidth=.5+r()*2;x.beginPath();x.moveTo(0,gy);for(let t=0;t<=W;t+=24)x.lineTo(t,gy+Math.sin((t+g*13)/60)*2);x.stroke();}},1);
+  mats.cab.map=cabT;mats.cab.color.set('#ffffff');mats.cab.roughness=.62;mats.cab.needsUpdate=true;
+  // textures on boxes follow the real size (in feet), not one picture per face
+  const worldUV=(m,ft)=>{m.updateMatrixWorld(true);const g=m.geometry,p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,v=new THREE.Vector3(),nn=new THREE.Vector3(),nm=new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
+   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);nn.fromBufferAttribute(n,i).applyMatrix3(nm);const ax=Math.abs(nn.x),ay=Math.abs(nn.y),az=Math.abs(nn.z);
+    if(ay>=ax&&ay>=az)uv.setXY(i,v.x/ft,v.z/ft);else if(ax>=az)uv.setXY(i,v.z/ft,v.y/ft);else uv.setXY(i,v.x/ft,v.y/ft);}uv.needsUpdate=true;};
+  scene.traverse(o=>{if(o.isMesh&&(o.material===mats.granite||o.material===mats.cab))worldUV(o,2);});
+  // white walls and columns (photos: bright white paint)
+  mats.wall.color.set('#fcfcfa');mats.column.color.set('#f9f9f6');
+  // the ceiling: flat white, seen from inside only (so Spin view and From above still look in); hidden with low walls
+  mats.ceil=M('#ffffff',{side:THREE.BackSide});
+  for(const r of GEO.rooms){const g=new THREE.ShapeGeometry(shape(r.poly));g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,mats.ceil);m.position.y=CEIL-.004;m.userData.ceiling=1;m.castShadow=false;m.receiveShadow=false;upper.add(m);counts.ceilings=(counts.ceilings||0)+1;}
+  // soft shading where walls meet the floor and the ceiling: strips that darken what is under them, fading out over about 7 in
+  const aoT=tex(64,8,(x,W,H)=>{const gr=x.createLinearGradient(0,0,W,0);gr.addColorStop(0,'rgb(172,172,172)');gr.addColorStop(.4,'rgb(218,218,218)');gr.addColorStop(1,'rgb(255,255,255)');x.fillStyle=gr;x.fillRect(0,0,W,H);});
+  aoT.wrapS=aoT.wrapT=THREE.ClampToEdgeWrapping;
+  const aoM=new THREE.MeshBasicMaterial({map:aoT,transparent:true,depthWrite:false,blending:THREE.MultiplyBlending,premultipliedAlpha:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const strip=(a,b,off,width,y,up,parent)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<6)return null;const nx=-dy/L,ny=dx/L,P=(p,o)=>[p[0]+nx*o,p[1]+ny*o];
+   const p0=P(a,off),p1=P(b,off),q1=P(b,off+width),q0=P(a,off+width),mid=[(p0[0]+q1[0])/2,(p0[1]+q1[1])/2];
+   if(!pointIn(GEO.outline,mid[0],mid[1])||pointIn(GEO.shaft,mid[0],mid[1]))return null;
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([p0[0]/U,y,p0[1]/U,p1[0]/U,y,p1[1]/U,q1[0]/U,y,q1[1]/U,q0[0]/U,y,q0[1]/U]),3));
+   g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([0,0,0,1,1,1,1,0]),2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
+   if((g.attributes.normal.getY(0)>0)!==up){g.setIndex([0,2,1,0,3,2]);g.computeVertexNormals();}
+   const m=new THREE.Mesh(g,aoM);m.renderOrder=1;m.raycast=()=>{};m.userData.ao=1;m.castShadow=m.receiveShadow=false;parent.add(m);counts.aoStrips=(counts.aoStrips||0)+1;return m;};
+  for(const w of GEO.walls)for(const s of[1,-1]){const half=w.t*U/2;strip(w.a,w.b,s*half,s*.58*U,.016,true,fixed);strip(w.a,w.b,s*half,s*.7*U,CEIL-.012,false,upper);}
+  // the sky at eye level: a dome with the sky above and a haze far below, so it feels 26 floors up (no made-up neighbouring towers); hidden in Spin view and From above
+  const R=380,domeG=new THREE.SphereGeometry(R,48,24),dome=new THREE.Mesh(domeG,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,depthWrite:false,fog:false}));
+  domeG.setAttribute('color',new THREE.BufferAttribute(new Float32Array(domeG.attributes.position.count*3),3));dome.position.set(21.5,0,17);dome.renderOrder=-1;dome.raycast=()=>{};dome.userData.sky=1;dome.visible=false;dome.castShadow=dome.receiveShadow=false;scene.add(dome);
+  T3sky.dome=dome;T3sky.set=(c,day)=>{const col=domeG.attributes.color,pos=domeG.attributes.position,mix=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t),cl=v=>Math.max(0,Math.min(1,v));
+   const hor=c.map(v=>cl(v*1.06+.04)),zen=[c[0]*.72,c[1]*.82,cl(c[2]*1.02)],haze=mix(c,[.78,.8,.82],.35+.2*day).map(v=>v*(.55+.4*day)),ground=mix([.12,.14,.16],[.36,.4,.42],day);
+   for(let i=0;i<pos.count;i++){const t=pos.getY(i)/R;let k;if(t>=0)k=mix(hor,zen,Math.pow(t,.6));else if(t>-.1)k=mix(hor,haze,-t/.1);else k=mix(haze,ground,Math.min(1,(-t-.1)/.45));
+    const s=new THREE.Color().setRGB(k[0],k[1],k[2],THREE.SRGBColorSpace);col.setXYZ(i,s.r,s.g,s.b);}col.needsUpdate=true;};
+ }
  new ResizeObserver(()=>resize3D()).observe(host);
- return{renderer,scene,camera,controls,tall,upper,shade,furn,map:new Map(),counts,doorLeaves,mirrors,fitMeshes,sun,hemi,amb,fill1,fill2,tgt,placeSun,mats,selLine:null,looping:false};
+ return{renderer,scene,camera,controls,tall,upper,shade,furn,map:new Map(),counts,doorLeaves,mirrors,fitMeshes,sun,hemi,amb,fill1,fill2,dome:T3sky.dome,setSky:T3sky.set,tgt,placeSun,mats,selLine:null,looping:false};
 }
 // furniture as simple shaped pieces (feet; local x = width, z = depth with the front at +z, y up)
 function build3DPiece(it){
@@ -1916,7 +2039,7 @@ T('3D details: doors, trim, appliances, fittings and lights',async()=>{const ok=
 
 // --- walk mode, like Street View: stand at a spot at eye height, drag to look around, scroll or pinch to zoom like a lens, click the floor to walk there
 const EYE=5.3;let LAST_SPOT=null,LAST_TAP=null;
-function walkSetup(on){const c=T3.controls,cam=T3.camera;T3.walk=on;c.enableZoom=!on;c.enablePan=!on;c.rotateSpeed=on?-.45:1;c.minDistance=on?.01:.3;c.maxDistance=on?1:160;
+function walkSetup(on){const c=T3.controls,cam=T3.camera;T3.walk=on;if(T3.dome)T3.dome.visible=on;c.enableZoom=!on;c.enablePan=!on;c.rotateSpeed=on?-.45:1;c.minDistance=on?.01:.3;c.maxDistance=on?1:160;
  c.maxPolarAngle=on?Math.PI*.9:Math.PI*.58;c.minPolarAngle=on?Math.PI*.1:0;if(!on){cam.fov=50;cam.updateProjectionMatrix();}}
 function inSuiteFloor(x,y){return pointIn(GEO.outline,x,y)&&!pointIn(GEO.shaft,x,y)&&!GEO.walls.some(w=>pointIn(segPoly(w.a,w.b,w.t+.8,true),x,y))&&!GEO.columns.some(([cx,cy])=>Math.hypot(x-cx,y-cy)<GEO.colR+10);}
 function walkTo(x,y,face){if(!T3||!inSuiteFloor(x,y))return false;const cam=T3.camera,c=T3.controls;let dx,dz;
@@ -2004,10 +2127,13 @@ $('lightR').addEventListener('input',e=>setRoomLight(+e.target.value/100));
 function light3D(s){if(!T3)return;T3.renderer.shadowMap.needsUpdate=true;const{sun,hemi,amb,scene,placeSun}=T3,a=s.alt,day=smooth(-6,8,a),k=smooth(0,25,a);
  if(a>0){placeSun(s.bearing,Math.max(a,1.5));sun.intensity=2.8*smooth(0,5,a);sun.color.setRGB(1,.7+.27*k,.45+.5*k,THREE.SRGBColorSpace);}else sun.intensity=0;
  const L=roomLight;hemi.intensity=(.07+.9*day)*(1-L)+2.3*L;amb.intensity=(.05+.2*day)*(1-L)+.7*L;
- T3.fill1.intensity=.15+.95*day*(1-L)+1.4*L;T3.fill2.intensity=T3.fill1.intensity*.3;   // the corner-showing lights follow the daylight and the Lights slider
+ T3.fill1.intensity=.15+.95*day*(1-L)+1.4*L;T3.fill2.intensity=T3.fill1.intensity*.3;
+ // daylight bouncing off the floor brightens walls, columns and the ceiling (it never lights the floor itself, so sun patches keep their contrast)
+ {const bounce=.2*day*(1-L)+.04,mt=T3.mats;for(const k of['wall','column'])if(mt[k]){mt[k].emissive.setRGB(1,1,1);mt[k].emissiveIntensity=bounce;}if(mt.ceil){mt.ceil.emissive.setRGB(1,1,1);mt.ceil.emissiveIntensity=.5*day*(1-L)+.12+.4*L;}}   // the corner-showing lights follow the daylight and the Lights slider
  T3.mats.bulb.emissiveIntensity=.3+1.5*L;
  const night=[.08,.1,.15],dusk=[.93,.74,.58],sky=[.87,.91,.93],m=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t),c=a<=0?m(night,dusk,day):m(dusk,sky,k);
- scene.background.setRGB(c[0],c[1],c[2],THREE.SRGBColorSpace);}
+ scene.background.setRGB(c[0],c[1],c[2],THREE.SRGBColorSpace);
+ if(T3.setSky)T3.setSky(c,day);}
 function stopPlay(){clearInterval(playT);playT=null;$('sPlay').textContent='▶ Play the day';}
 function initSun(){const now=new Date(),start=Date.UTC(now.getFullYear(),0,1);sunDoy=Math.min(364,Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-start)/864e5));sunMin=now.getHours()*60+now.getMinutes();
  try{const n=parseFloat(localStorage.getItem('bay832-north'));if(isFinite(n)&&Math.abs(n)<=30)northOff=n;}catch(e){}lightLoad();setRoomLight(roomLight,true);
@@ -2056,7 +2182,10 @@ T('sun patches show on the floor in the 3D picture',async()=>{if(!(await open3D(
  try{const R0=T3.renderer;R0.setPixelRatio(1);R0.setSize(800,600,false);T3.camera.aspect=800/600;T3.camera.updateProjectionMatrix();   // fixed picture size: the result must not depend on the window or the page layout
   setView3D('top');setWalls('low');T3.furn.visible=false;sunDoy=354;sunMin=600;applySun();const inSun=sunTester();
   const R=T3.renderer,gl=R.getContext(),cam=T3.camera,px=new Uint8Array(4);T3.controls.update();R.render(T3.scene,cam);
-  for(const[x,y,f]of floorSpots(16)){if(!lum[f])continue;const v=new THREE.Vector3(x/U,.02,y/U).project(cam);if(Math.abs(v.x)>.98||Math.abs(v.y)>.98)continue;
+  // only floor the camera actually sees: a spot hidden behind a (low) wall top in the picture would read the wall's brightness, not the floor's
+  T3.scene.updateMatrixWorld(true);const opq=[];T3.scene.traverse(o=>{if(!o.isMesh)return;for(let p=o;p;p=p.parent)if(p.visible===false)return;if(o.material.colorWrite!==false&&!o.material.transparent)opq.push(o);});
+  const sees=(x,y)=>{const p=new THREE.Vector3(x/U,.02,y/U),d=p.clone().sub(cam.position),h=new THREE.Raycaster(cam.position.clone(),d.clone().normalize()).intersectObjects(opq,false)[0];return!!h&&h.distance>d.length()-.25;};
+  for(const[x,y,f]of floorSpots(16)){if(!lum[f])continue;const v=new THREE.Vector3(x/U,.02,y/U).project(cam);if(Math.abs(v.x)>.98||Math.abs(v.y)>.98||!sees(x,y))continue;
    gl.readPixels(Math.floor((v.x+1)/2*gl.drawingBufferWidth),Math.floor((v.y+1)/2*gl.drawingBufferHeight),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);lum[f][inSun(x,y)?0:1].push(.2126*px[0]+.7152*px[1]+.0722*px[2]);}
  }finally{T3.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));resize3D();T3.furn.visible=true;setWalls('full');setView3D('orbit');[sunDoy,sunMin,northOff]=saved;roomLight=L0;applySun();show2D();}
  const avg=a=>a.reduce((p,q)=>p+q,0)/(a.length||1),out=Object.entries(lum).map(([f,[a,b]])=>({f,n:[a.length,b.length],k:avg(a)/(avg(b)||1)}));
