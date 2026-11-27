@@ -30,6 +30,8 @@ html,body{margin:0;height:100%;font:var(--fs-m)/1.4 var(--font);color:var(--ink)
 #tabs button.on{color:var(--ink);border-bottom-color:var(--oak);background:none}
 #topRight{margin-left:auto;display:flex;align-items:center;gap:6px}
 #layBox{position:relative;display:flex;gap:4px;align-items:center}
+#shareChip::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+@media (max-width:700px){#shareBtn .wide{display:none}}
 select{font:inherit;border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--white);color:var(--ink);max-width:190px}
 .pop{position:absolute;top:calc(100% + 6px);right:0;background:var(--white);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:250px;z-index:30}
 .pop .row input{flex:1;width:auto}
@@ -185,10 +187,13 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
  <div id="topRight">
   <div id="layBox">
    <select id="laySel" aria-label="Layout"></select><button id="layMenuBtn" aria-haspopup="true" title="New, duplicate, rename or delete layouts">Layouts</button>
+   <button id="shareBtn" hidden title="Share three versions with Aafia: sign in with Google">Share<span class="wide"> with Aafia</span></button><button id="shareChip" hidden title="Shared with Aafia: changes save for both of you">Shared</button>
    <div id="layMenu" class="pop" hidden>
+    <p id="shareInfo" class="small" hidden style="margin:0;max-width:280px"></p>
     <button id="layNew">New empty layout</button><button id="layDup">Duplicate this layout</button>
     <div class="row"><input type="text" id="layName" aria-label="Layout name" maxlength="30"><button id="layRename">Rename</button></div>
     <button id="layDel" class="danger">Delete this layout</button>
+    <button id="shareOut" hidden>Sign out (back to this device's own layouts)</button>
    </div>
   </div>
   <button id="bUndo" title="Undo (Cmd+Z)" disabled>Undo</button><button id="bRedo" title="Redo (Shift+Cmd+Z)" disabled>Redo</button>
@@ -1024,21 +1029,23 @@ addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey))return;const t=documen
 let savedT;function savedNote(){const n=$('saveNote');n.textContent=saveOk?'Saved':'Not saved';n.classList.toggle('warn',!saveOk);n.classList.add('show');clearTimeout(savedT);savedT=setTimeout(()=>n.classList.remove('show'),1600);}
 // --- named layouts: Layout A keeps the original storage key, so older saved layouts and pasted version 1 text load as Layout A
 let META={cur:'A',list:[{id:'A',name:'Layout A'}]};
-const layoutKey=id=>baseKey+(id==='A'?'':'-'+id),layName=()=>(META.list.find(l=>l.id===META.cur)||{}).name||'';
+const layoutKey=id=>baseKey+(id==='A'?'':'-'+id),layName=()=>SH?((SH.docs[SH.cur]||{}).name||''):(META.list.find(l=>l.id===META.cur)||{}).name||'';
 function layMetaSave(){try{localStorage.setItem(subKey('bay832-layouts'),JSON.stringify(META));}catch(e){}}
 function layMetaLoad(){const dflt={cur:'A',list:[{id:'A',name:'Layout A'}]};
  try{const o=JSON.parse(localStorage.getItem(subKey('bay832-layouts'))||'null');
   META=o&&Array.isArray(o.list)&&o.list.length&&o.list.every(l=>l&&/^[A-H]$/.test(l.id))?{cur:o.list.some(l=>l.id===o.cur)?o.cur:o.list[0].id,list:o.list.map(l=>({id:l.id,name:String(l.name||'Layout '+l.id).slice(0,30)}))}:dflt;}
  catch(e){META=dflt;}storeKey=layoutKey(META.cur);}
-function layUI(){const s=$('laySel');s.textContent='';for(const l of META.list){const o=document.createElement('option');o.value=l.id;o.textContent=l.name;s.appendChild(o);}s.value=META.cur;$('layName').value=layName();$('layDel').disabled=META.list.length<2;}
+function layUI(){const s=$('laySel');s.textContent='';
+ if(SH){VERS.forEach((v,i)=>{const o=document.createElement('option');o.value=v;o.textContent=(SH.docs[v]&&SH.docs[v].name)||'Version '+(i+1);s.appendChild(o);});s.value=SH.cur;$('layName').value=layName();return;}   // shared versions
+for(const l of META.list){const o=document.createElement('option');o.value=l.id;o.textContent=l.name;s.appendChild(o);}s.value=META.cur;$('layName').value=layName();$('layDel').disabled=META.list.length<2;}
 function laySwitch(id,noSave){if(!META.list.some(l=>l.id===id))return false;if(!noSave)save();META.cur=id;storeKey=layoutKey(id);layMetaSave();S.items=[];S.sel=null;restore();
  renderFurniture();updateEditor();updateFit();fire('change');fire('select');histReset();layUI();return true;}
 function layAdd(copy){const id=[...'ABCDEFGH'].find(c=>!META.list.some(l=>l.id===c));if(!id){toast('Eight layouts is the most. Delete one first.');return null;}save();
  const txt=copy?serialize():JSON.stringify({model:'Our new home',version:1,items:[]});META.list.push({id,name:copy?(layName()+' copy').slice(0,30):'Layout '+id});
  try{localStorage.setItem(layoutKey(id),txt);}catch(e){}layMetaSave();laySwitch(id,true);if(copy){loadLayout(txt);renderFurniture();updateFit();fire('change');histReset();}return id;}
-function layRename(name){name=String(name||'').trim().slice(0,30);if(!name)return false;META.list.find(l=>l.id===META.cur).name=name;layMetaSave();layUI();return true;}
+function layRename(name){name=String(name||'').trim().slice(0,30);if(!name)return false;if(SH){SH.docs[SH.cur]={...(SH.docs[SH.cur]||{}),name};shareWrite(SH.cur,{name});layUI();return true;}META.list.find(l=>l.id===META.cur).name=name;layMetaSave();layUI();return true;}
 function layDelete(){if(META.list.length<2)return false;const id=META.cur;try{localStorage.removeItem(layoutKey(id));}catch(e){}META.list=META.list.filter(l=>l.id!==id);layMetaSave();laySwitch(META.list[0].id,true);return true;}
-$('laySel').onchange=e=>{laySwitch(e.target.value);toast('Showing '+layName()+'.');};
+$('laySel').onchange=e=>{if(SH)shareShow(e.target.value);else laySwitch(e.target.value);toast('Showing '+layName()+'.');};
 $('layMenuBtn').onclick=()=>{$('layMenu').hidden=!$('layMenu').hidden;$('layName').value=layName();};
 $('layNew').onclick=()=>{$('layMenu').hidden=true;if(layAdd(false))toast('New empty layout: '+layName()+'.');};
 $('layDup').onclick=()=>{$('layMenu').hidden=true;if(layAdd(true))toast('Duplicated as '+layName()+'.');};
@@ -1520,6 +1527,24 @@ T('paste a store link: the page reads the product by itself',async()=>{const r={
   let calls=0;readerFetch=async()=>{calls++;throw new TypeError('blocked');};$('lGet').click();const t1=performance.now();while(!/irfanaafia/.test($('lGetMsg').textContent)&&performance.now()-t1<4000)await new Promise(res=>setTimeout(res,50));r.failureExplains=calls===2&&S.items.length===1&&/irfanaafia\.com\/NewHome/.test($('lGetMsg').textContent);
  }finally{readerFetch=f0;$('lLink').value='';$('lGetMsg').textContent='';$('lName').value='';$('lSize').value='';$('lType').value='auto';$('lWall').checked=false;listingPreview();loadLayout(snap);changed();}
  return okR(r,7,'Wayfair, IKEA (a loveseat and a bed) and Structube pages give the right name, size, type and colours (never the box size); a pasted link adds the piece by itself; a blocked page explains what to do');});
+T('shared versions with Aafia (with a stand-in for Firebase)',async()=>{const r={},snap=serialize(),m0=JSON.stringify(META),k0=storeKey,b0=shareBackend,d0=SHARE_DELAY;let localA=null;
+ const wait=async(f,ms=2000)=>{const t=performance.now();while(!f()&&performance.now()-t<ms)await new Promise(res=>setTimeout(res,20));return f();};
+ try{SHARE_DELAY=40;localStorage.removeItem(subKey('bay832-shared-cur'));const fk=fakeShareBackend();shareBackend=fk;S.items=[];S.sel=null;changed();addPiece(specNamed('Sofa'),[560,560]);
+  await shareStart();localA=localStorage.getItem(layoutKey('A'));await wait(()=>fk.store.v3&&!SH.first);
+  r.makesThreeVersions=VERS.every(v=>fk.store[v]&&fk.store[v].items.length===1)&&$('laySel').options.length===3&&$('laySel').options[0].textContent==='Version 1'&&!$('shareChip').hidden&&$('layNew').hidden;
+  addPiece(specNamed('Floor lamp'),[470,575]);await wait(()=>fk.store.v1.items.length===2);r.savesAsYouGo=fk.store.v1.items.length===2&&fk.store.v1.byName==='Irfan'&&fk.store.v2.items.length===1;
+  await new Promise(res=>setTimeout(res,80));const w=fk.writes();
+  fk.remote('v1',{items:[...fk.store.v1.items,{id:'t9',name:'Round table',shape:'round',w:42,d:42,h:30,rot:0,color:'#9a7b58',x:700,y:700}],byName:'Aafia',by:'u2'});
+  await wait(()=>S.items.length===3);await new Promise(res=>setTimeout(res,150));r.seesAafiasChange=S.items.length===3&&!!getItem('t9')&&/Aafia changed Version 1/.test($('toast').textContent)&&fk.writes()===w;
+  $('laySel').value='v2';$('laySel').dispatchEvent(new Event('change'));r.switchesVersion=SH.cur==='v2'&&S.items.length===1;
+  $('layName').value='Pit sofa plan';$('layRename').click();await wait(()=>fk.store.v2.name==='Pit sofa plan');r.renamesForBoth=fk.store.v2.name==='Pit sofa plan'&&$('laySel').selectedOptions[0].textContent==='Pit sofa plan';
+  r.ownLayoutsUntouched=localStorage.getItem(layoutKey('A'))===localA;
+  await shareStop();r.signOutGoesBack=!SH&&JSON.stringify(META)===m0&&storeKey===k0&&$('laySel').options[0].value==='A'&&!$('layNew').hidden;
+  const fk2=fakeShareBackend(true);shareBackend=fk2;VERS.forEach((v,i)=>fk2.store[v]={name:'Version '+(i+1),items:[]});await shareStart();await wait(()=>SH&&!SH.first);addPiece(specNamed('Sofa'));
+  await wait(()=>!SH,2000);r.notOnTheListExplains=!SH&&/isn.t on the list/.test($('toast').textContent);
+  r.onlyOnTheWebsite=$('shareBtn').hidden===!SHARE_HOST;
+ }finally{if(SH)await shareStop(true);shareBackend=b0;SHARE_DELAY=d0;META=JSON.parse(m0);storeKey=k0;layUI();shareUI();loadLayout(snap);changed();histReset();}
+ return okR(r,9,'three shared versions are made from the layout on screen, changes save as you go, the other person’s change shows up with their name, switching and renaming work for both, your own layouts stay untouched, signing out goes back, an account not on the list is told so');});
 T('double-click the plan to stand there in 3D',async()=>{const r={},snap=serialize();
  try{S.items=[];S.sel=null;changed();const m=svg.getScreenCTM();svg.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,clientX:m.a*700+m.e,clientY:m.d*650+m.f}));
   const t0=performance.now();while(!(T3&&T3.walk&&S.view==='3d'&&!T3.anim)&&performance.now()-t0<8000){finishAnim();await new Promise(res=>setTimeout(res,50));}
@@ -1996,6 +2021,67 @@ T('the starting 3D view shows the whole suite',async()=>{if(!(await open3D()))re
 function sampleLayout(){const put=(n,x,y,rot)=>{const it=newItem(specNamed(n),x,y);it.rot=rot||0;return it;};
  return[put('Wrought Studio Hogle U-shaped',560,520),put('TV stand with 55 in TV',560,770,180),put('Round table',705,720),put('Queen bed',1060,603),put('Nightstand',960,530),put('Double bed',250,132),put('Desk',300,280),put('Plant',800,760)];}
 $('bSample').onclick=()=>{const go=()=>{S.items=sampleLayout();S.sel=null;changed();};if(!S.items.length)go();else twoTap($('bSample'),'Try a sample layout',go);};
+
+// ===== Shared versions (Nov 27): on irfanaafia.com, Irfan and Aafia sign in with Google and share three versions kept in Firebase (Firestore),
+// saved as you go and updated live on the other person's screen. Firestore rules allow only their two Google accounts. Signing out brings back this device's own layouts, untouched.
+const FB_CONFIG={apiKey:'AIzaSyAJgykfCBDZQ4-_8FTY1ku6iw4YLECz9Ds',authDomain:'our-new-home-9e2ac.firebaseapp.com',projectId:'our-new-home-9e2ac',appId:'1:946311764353:web:6622412c9cc3de7033b080'};   // public by design; the database rules keep it locked
+const FB_SDK='https://www.gstatic.com/firebasejs/13.4.0/';   // Google's own library site (Firebase is not built for jsdelivr); loaded only on the website
+const SHARE_HOST=/(^|\.)irfanaafia\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname),VERS=['v1','v2','v3'];
+let SH=null,shareBackend=null,shareLoading=null,applyingRemote=false,SHARE_DELAY=900;
+async function firebaseBackend(){
+ const[A,U,F]=await Promise.all([import(FB_SDK+'firebase-app.js'),import(FB_SDK+'firebase-auth.js'),import(FB_SDK+'firebase-firestore.js')]);
+ const app=A.initializeApp(FB_CONFIG),auth=U.getAuth(app),db=F.getFirestore(app),col=F.collection(db,'homes','ours','versions');
+ const me=()=>auth.currentUser?{uid:auth.currentUser.uid,name:auth.currentUser.displayName||''}:null;
+ return{user:me,ready:()=>auth.authStateReady(),
+  signIn:async()=>{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await U.signInWithPopup(auth,p);return me();},
+  signOut:()=>U.signOut(auth),
+  watch:(cb,err)=>F.onSnapshot(col,s=>cb(s.docs.map(d=>({id:d.id,data:d.data(),pending:d.metadata.hasPendingWrites}))),err),
+  write:(id,data)=>F.setDoc(F.doc(col,id),{...data,updatedAt:F.serverTimestamp()},{merge:true})};}
+const loadShareBackend=()=>shareLoading=shareLoading||firebaseBackend().then(b=>shareBackend=b).catch(e=>{shareLoading=null;throw e;});
+const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'Someone';
+const itemsNow=()=>JSON.parse(serialize()).items,sameItems=a=>JSON.stringify(a||[])===JSON.stringify(itemsNow());
+function shareNote(t,warn){const n=$('saveNote');n.textContent=t;n.classList.toggle('warn',!!warn);n.classList.add('show');clearTimeout(savedT);if(!/\.\.\.$/.test(t))savedT=setTimeout(()=>n.classList.remove('show'),2200);}
+async function shareStart(){if(SH)return;const u=shareBackend.user();if(!u)return;save();
+ SH={user:u,docs:{},cur:'v1',timer:null,first:true,meta:JSON.parse(JSON.stringify(META)),key:storeKey};
+ try{const c=localStorage.getItem(subKey('bay832-shared-cur'));if(VERS.includes(c))SH.cur=c;localStorage.setItem(subKey('bay832-shared-on'),'1');}catch(e){}
+ SH.unsub=shareBackend.watch(shareSnap,shareErr);shareUI();shareNote('Opening the shared versions...');}
+function shareSnap(list){if(!SH)return;for(const d of list)SH.docs[d.id]=d.data;
+ if(SH.first){SH.first=false;
+  if(!VERS.some(v=>SH.docs[v])){const items=itemsNow();VERS.forEach((v,i)=>{SH.docs[v]={name:'Version '+(i+1),items};shareWrite(v,{name:'Version '+(i+1),items,by:SH.user.uid,byName:firstName(SH.user.name)});});toast('Shared versions made: all three start as this layout.');}
+  for(const v of VERS)if(!SH.docs[v])SH.docs[v]={name:'Version '+(VERS.indexOf(v)+1),items:[]};
+  shareShow(SH.cur);toast('Signed in as '+firstName(SH.user.name)+'. Changes save for both of you.');return;}
+ layUI();const d=list.find(x=>x.id===SH.cur);if(!d||d.pending||SH.timer||drag)return;   // your own unsent edits win; a drag in progress is never interrupted
+ if(sameItems(d.data.items))return;
+ applyingRemote=true;try{const keep=S.sel;S.items=parseLayout(JSON.stringify({items:d.data.items||[]}));S.sel=getItem(keep)?keep:null;changed();}finally{applyingRemote=false;}
+ if(d.data.by!==SH.user.uid)toast(firstName(d.data.byName)+' changed '+(d.data.name||'this version')+'.');}
+function shareShow(v){if(!SH||!VERS.includes(v))return;shareFlush();SH.cur=v;storeKey=subKey('bay832-shared-'+v);try{localStorage.setItem(subKey('bay832-shared-cur'),v);}catch(e){}
+ applyingRemote=true;try{S.items=parseLayout(JSON.stringify({items:(SH.docs[v]&&SH.docs[v].items)||[]}));S.sel=null;renderFurniture();updateEditor();updateFit();fire('change');fire('select');histReset();}finally{applyingRemote=false;}layUI();}
+function shareFlush(){if(!SH||!SH.timer)return;clearTimeout(SH.timer);SH.timer=null;const items=itemsNow(),d=SH.docs[SH.cur]||{};if(JSON.stringify(d.items||[])===JSON.stringify(items))return;
+ SH.docs[SH.cur]={...d,items};shareWrite(SH.cur,{items,name:d.name||'Version',by:SH.user.uid,byName:firstName(SH.user.name)});}
+function shareWrite(id,data){shareNote('Saving for both of you...');Promise.resolve().then(()=>shareBackend.write(id,data)).then(()=>{if(SH)shareNote('Saved for both of you');}).catch(shareErr);}
+function shareErr(e){const c=e&&e.code||'';console.warn('shared versions',e);
+ if(/permission/.test(c)){toast('This Google account isn\'t on the list for the shared versions. Showing this device\'s layouts.');shareStop(true);}
+ else shareNote('Not saved for Aafia yet: no connection',true);}
+hooks.change.push(()=>{if(!SH||applyingRemote||SH.first)return;clearTimeout(SH.timer);SH.timer=setTimeout(shareFlush,SHARE_DELAY);shareNote('Saving for both of you...');});   // a second after the last change
+async function shareStop(denied){if(!SH)return;if(!denied)shareFlush();try{SH.unsub&&SH.unsub();}catch(e){}const meta=SH.meta,key=SH.key;SH=null;
+ try{localStorage.removeItem(subKey('bay832-shared-on'));}catch(e){}try{await shareBackend.signOut();}catch(e){}
+ META=meta;storeKey=key;S.items=[];S.sel=null;restore();renderFurniture();updateEditor();updateFit();fire('change');fire('select');histReset();layUI();shareUI();}
+function shareUI(){const on=!!SH;$('shareBtn').hidden=!SHARE_HOST||on;$('shareChip').hidden=!on;$('shareInfo').hidden=!on;$('shareOut').hidden=!on;
+ for(const id of['layNew','layDup','layDel'])$(id).hidden=on;if(on)$('shareInfo').textContent=`Signed in as ${firstName(SH.user.name)}. These three versions are shared with Aafia: changes save as you go and show up on her screen too.`;}
+$('shareBtn').onclick=async()=>{const b=$('shareBtn');b.disabled=true;try{await loadShareBackend();const u=await shareBackend.signIn();if(u)await shareStart();}
+ catch(e){const c=e&&e.code||'';toast(/popup-closed|cancelled/.test(c)?'Sign-in closed.':/popup-blocked/.test(c)?'Your browser blocked the sign-in window. Tap Share again.':'Could not sign in just now. Check the connection and try again.');console.warn(e);}
+ finally{b.disabled=false;}};
+$('shareChip').onclick=()=>{$('layMenu').hidden=!$('layMenu').hidden;$('layName').value=layName();};
+$('shareOut').onclick=()=>{$('layMenu').hidden=true;shareStop().then(()=>toast('Signed out. Showing this device\'s own layouts.'));};
+// on the website: get the sign-in library ready in the background, and reopen the shared versions if this browser was signed in last time
+if(SHARE_HOST&&!/selftest|sample/.test(location.hash)){shareUI();const go=()=>loadShareBackend().then(async()=>{await shareBackend.ready();if(localStorage.getItem(subKey('bay832-shared-on'))==='1'){if(shareBackend.user())await shareStart();else localStorage.removeItem(subKey('bay832-shared-on'));}}).catch(e=>console.warn('sign-in library',e));
+ if(localStorage.getItem(subKey('bay832-shared-on'))==='1')go();else setTimeout(go,2500);}
+// stand-in for Firebase in the self-test: the same calls, kept in memory, never online
+function fakeShareBackend(deny){const store={},subs=[];let n=0;const emit=()=>{const list=Object.entries(store).map(([id,data])=>({id,data:JSON.parse(JSON.stringify(data)),pending:false}));for(const f of subs)setTimeout(()=>f(list),0);};
+ return{store,writes:()=>n,user:()=>({uid:'u1',name:'Irfan Imran'}),ready:async()=>{},signIn:async()=>({uid:'u1',name:'Irfan Imran'}),signOut:async()=>{},
+  watch:cb=>{subs.push(cb);emit();return()=>{subs.length=0;};},
+  write:async(id,data)=>{if(deny){const e=new Error('denied');e.code='permission-denied';throw e;}n++;store[id]={...(store[id]||{}),...JSON.parse(JSON.stringify(data))};emit();},
+  remote:(id,data)=>{store[id]={...(store[id]||{}),...data};emit();}};}
 
 // ===== Start =====
 layMetaLoad();ovLoad();msLoad();fitsLoad();drawPlan();msRender();buildCatalogueUI();buildSwatches();restore();
