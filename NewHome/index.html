@@ -172,6 +172,11 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
  .bar3d .seg{flex-wrap:nowrap}
  .bar3d button{min-height:44px;white-space:nowrap}
  .bar3d>span.small{display:none}
+ .bar3d{flex-wrap:wrap;overflow-x:visible;row-gap:6px}
+ .bar3d .seg:first-child{flex:1 0 100%;overflow-x:auto;flex-wrap:nowrap}
+ .bar3d .lightSeg{flex:1 1 150px;min-height:44px}
+ .bar3d .lightSeg input{flex:1;width:auto;min-width:70px}
+ .bar3d .lightSeg #lightLbl{min-width:0}
 }
 #app.dock #paneTabs [data-pane=sel]{display:block}
 #app.dock .card{position:static;width:auto;border:0;box-shadow:none;padding:0}
@@ -275,6 +280,7 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
   <div class="seg"><button data-v="orbit">Spin view</button><button data-v="top">From above</button><button data-v="entry">Entry door</button><button data-v="kitchen">Kitchen</button><button data-v="kitchenWall">Kitchen wall</button><button data-v="corner">Balcony corner</button></div>
   <div class="seg"><span class="small">Walls</span><button id="wFull" class="on">Full height</button><button id="wLow">Low</button></div>
   <div class="seg lightSeg"><label for="lightR">Lights</label><input type="range" id="lightR" min="0" max="100" step="5" value="0"><span id="lightLbl">Daylight only</span></div>
+  <div class="seg lightSeg"><label for="blindR">Blinds</label><input type="range" id="blindR" min="0" max="100" step="5" value="0"><span id="blindLbl">Open</span></div>
   <span class="small">Click the floor to stand there, then drag to look around. Scroll or pinch to zoom.</span>
  </div>
  <div id="sunBar" hidden>
@@ -1627,12 +1633,31 @@ T('window frames and the balcony door match the listing photos',async()=>{const 
  const nonDoor=lays.reduce((s,l)=>s+l.runs.filter(x=>!x[2]).length,0);
  r.lowBar=(by.lowBar||[]).length===nonDoor&&by.lowBar.every(m=>m.position.y>2.3&&m.position.y<2.7);
  r.headRailAtDoorHeight=(by.headRail||[]).length===GEO.glass.length&&by.headRail.every(m=>Math.abs(m.position.y-7.45)<.02);
- r.blindsAbove=(by.blinds||[]).length===GEO.glass.length&&by.blinds.every(m=>m.material.transparent&&!m.castShadow&&m.position.y>7.5);
+ r.noGreyBand=!(by.blinds||[]).length;
  r.mullions=(by.mullion||[]).length===posts;
  const g=GEO.glass.find(x=>x.door),dm=(g.door[0]+g.door[1])/2,pull=(by.doorPull||[])[0];
  r.slidingDoor=(by.doorFrame||[]).length===8&&!!pull&&pull.position.x*U<dm&&pull.position.z*U<g.a[1]&&Math.abs(pull.position.y-3.5)<.01;
  det.push(`${posts} uprights, ${(by.doorFrame||[]).length} door frame parts`);show2D();
  const o=okR(r,7,det.join('; '));if(!o.ok)o.detail+=' ('+det.join('; ')+')';return o;});
+T('vertical blinds: a track, vanes stacked open, spread and flat closed, blocking the sun',async()=>{if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};
+ const saved=[sunDoy,sunMin],B0=blindsF,L0=roomLight,snap=serialize(),r={},det=[];
+ try{const bl=T3.blinds,tracks=[];T3.upper.traverse(o=>{if(o.userData.blindTrack)tracks.push(o);});const vanes=bl.reduce((s,b)=>s+b.n,0);
+  r.fourBlindsWithTracks=bl.length===4&&tracks.length===4&&vanes>=150;det.push(`${bl.length} blinds, ${vanes} vanes`);
+  const m=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),e=new THREE.Euler();
+  const reach=b=>{let far=0;for(let i=0;i<b.n;i++){b.im.getMatrixAt(i,m);m.decompose(p,q,sc);far=Math.max(far,Math.hypot(p.x*U-b.S[0]-b.nx*.5*U,p.z*U-b.S[1]-b.ny*.5*U)/U);}return far;};
+  const turn=b=>{b.im.getMatrixAt(0,m);m.decompose(p,q,sc);e.setFromQuaternion(q,'YXZ');let d=Math.abs(((e.y-b.rot)%Math.PI+Math.PI)%Math.PI);return Math.min(d,Math.PI-d);};
+  setBlindsUI(0,true);r.openStacksAtTheCorner=bl.every(b=>reach(b)<3&&Math.abs(turn(b)-Math.PI/2)<.05);det.push('open stacks '+bl.map(b=>reach(b).toFixed(1)).join(', ')+' ft');
+  setBlindsUI(1,true);r.closedCoversAndTurnsFlat=bl.every(b=>reach(b)>b.len-.6&&turn(b)<.15);
+  const s=$('blindR');s.value='50';s.dispatchEvent(new Event('input'));r.sliderWorksAndSaves=blindsF===.5&&$('blindLbl').textContent==='50%'&&localStorage.getItem(subKey('bay832-blinds'))==='0.5'&&subKey('bay832-blinds')!=='bay832-blinds';
+  // closed blinds keep the sun off the floor
+  const R=T3.renderer,gl=R.getContext(),cam=T3.camera,px=new Uint8Array(4);R.setPixelRatio(1);R.setSize(800,600,false);cam.aspect=800/600;cam.updateProjectionMatrix();
+  S.items=[];changed();setWalls('full');setView3D('top');T3.controls.update();cam.updateMatrixWorld();roomLight=0;sunDoy=354;sunMin=600;
+  setBlindsUI(0,true);applySun();const lit=sunTester(),spots=floorSpots(16).filter(([x,y,f])=>f==='wood'&&lit(x,y)).slice(0,60);
+  const read=()=>{R.render(T3.scene,cam);let s=0;for(const[x,y]of spots){const v=new THREE.Vector3(x/U,.02,y/U).project(cam);gl.readPixels(Math.floor((v.x+1)/2*gl.drawingBufferWidth),Math.floor((v.y+1)/2*gl.drawingBufferHeight),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);s+=.2126*px[0]+.7152*px[1]+.0722*px[2];}return s/(spots.length||1);};
+  const open=read();setBlindsUI(1,true);applySun();const closed=read(),litC=sunTester(),still=spots.filter(([x,y])=>litC(x,y)).length;
+  r.closedBlindsBlockTheSun=spots.length>=20&&closed<open*.85&&still<spots.length*.2;det.push(`sunny floor ${open.toFixed(0)} with the blinds open, ${closed.toFixed(0)} closed (${still} of ${spots.length} spots still in sun)`);
+ }finally{T3.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));resize3D();[sunDoy,sunMin]=saved;roomLight=L0;setBlindsUI(B0,true);loadLayout(snap);changed();setView3D('orbit');applySun();show2D();}
+ const o=okR(r,5,det.join('; '));if(!o.ok)o.detail+=' ('+det.join('; ')+')';return o;});
 T('double-click the plan to stand there in 3D',async()=>{const r={},snap=serialize();
  try{S.items=[];S.sel=null;changed();const m=svg.getScreenCTM();svg.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,clientX:m.a*700+m.e,clientY:m.d*650+m.f}));
   const t0=performance.now();while(!(T3&&T3.walk&&S.view==='3d'&&!T3.anim)&&performance.now()-t0<8000){finishAnim();await new Promise(res=>setTimeout(res,50));}
@@ -1715,15 +1740,14 @@ function build3D(OrbitControls){
   for(const[o,sh]of[[3.2,0],[6,2]])bar([pk[0]+nx*o-ux*sh,pk[1]+ny*o-uy*sh],[c.a[0]+nx*o-ux*sh,c.a[1]+ny*o-uy*sh],0,7.95,.08,mats.cab2,tall);
   bar([pk[0]+nx*4.6,pk[1]+ny*4.6],[c.b[0]+nx*4.6,c.b[1]+ny*4.6],7.95,8.05,.16,mats.black,tall,false,false);}
  // glass walls (Nov 27, matched to listing photos 03, 05, 09 and 11): bronze-grey frames; panes about 3 ft wide split at the corners, at the rooms and at the door;
- // a low bar about 2.5 ft up; a head rail at door height (7.45 ft) with the rolled-up blinds above it;
+ // a low bar about 2.5 ft up; a head rail at door height (7.45 ft) with glass above it;
  // and a two-panel sliding door with its own frames: the half toward the corner slides just inside the other, with a pull at its latch edge (photo 03)
- const HEAD=7.45;mats.blind=M('#ecebe7',{roughness:.95,transparent:true,opacity:.9});
+ const HEAD=7.45;
  for(const gw of GEO.glass){const lay=glassLayout(gw),a=gw.a,b=gw.b,dx=b[0]-a[0],dy=b[1]-a[1],P=t=>[a[0]+dx*t,a[1]+dy*t],rot=Math.atan2(-dy,dx);
   const mid=P(.5),sg=pointIn(GEO.outline,mid[0]-lay.uy*20,mid[1]+lay.ux*20)?1:-1,nx=-lay.uy*sg,ny=lay.ux*sg,In=(p,o)=>[p[0]+nx*o,p[1]+ny*o];
   for(const[t0,t1]of lay.runs){const pane=bar(P(t0),P(t1),.2,CEIL-.25,.05,mats.glass,tall,false,false);pane.renderOrder=2;counts.glass++;}
   bar(a,b,0,.2,.3,mats.bronze,tall,true);bar(a,b,CEIL-.25,CEIL,.3,mats.bronze,tall,true);
   bar(a,b,HEAD-.06,HEAD+.06,.24,mats.bronze,tall).userData.headRail=1;
-  const bl=bar(In(a,.16*U),In(b,.16*U),HEAD+.07,CEIL-.26,.05,mats.blind,tall,false,false);bl.userData.blinds=1;bl.renderOrder=3;
   for(const[t0,t1,isDoor]of lay.runs)if(!isDoor)bar(P(t0),P(t1),2.38,2.56,.18,mats.bronze,tall).userData.lowBar=1;
   const post=(p,h0,h1,w,d,tag)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h1-h0,d),mats.bronze);m.position.set(p[0]/U,(h0+h1)/2,p[1]/U);m.rotation.y=rot;m.userData[tag]=1;add(m,tall);return m;};
   for(const t of lay.posts)post(P(t),0,CEIL,.16,.26,'mullion');
@@ -1733,6 +1757,24 @@ function build3D(OrbitControls){
     post(p0,.2,hd,.2,.14,'doorFrame');post(p1,.2,hd,.2,.14,'doorFrame');
     if(slide){const hp=In(P(s0+.2*U/lay.L),off+.11*U),h=new THREE.Mesh(new THREE.BoxGeometry(.05,1.1,.07),mats.black);h.position.set(hp[0]/U,3.5,hp[1]/U);h.rotation.y=rot;h.userData.doorPull=1;add(h,tall,false);}};
    panel(dm-ov,d1,0,false);panel(d0,dm+ov,.2*U,true);}}
+ // vertical blinds (Nov 27, from Irfan's photos and listing photos 05 and 09): a white track 6 in inside the glass along each room's stretch of window,
+ // and white 3.5 in vanes hanging full height. Open, they gather in a stack at the corner end of the wall; the Blinds slider spreads them across, then turns them flat to close.
+ const blindM=M('#f2f1ed',{roughness:.9,side:THREE.DoubleSide}),trackM=M('#f7f6f2',{roughness:.6}),blinds=[],VW=3.5/12,VH=8.52,OFF=.5*U;
+ for(const gw of GEO.glass){const lay=glassLayout(gw),a=gw.a,b=gw.b,dx=b[0]-a[0],dy=b[1]-a[1],P=t=>[a[0]+dx*t,a[1]+dy*t],rot=Math.atan2(-dy,dx);
+  const mid=P(.5),sg=pointIn(GEO.outline,mid[0]-lay.uy*20,mid[1]+lay.ux*20)?1:-1,nx=-lay.uy*sg,ny=lay.ux*sg;
+  const rc=[0,1];for(const r of GEO.rooms)for(const[x,y]of r.poly){const t=((x-a[0])*lay.ux+(y-a[1])*lay.uy)/lay.L,d=Math.abs((x-a[0])*lay.uy-(y-a[1])*lay.ux);if(t>.01&&t<.99&&d<6)rc.push(t);}
+  const cs=[...new Set(rc.map(t=>+t.toFixed(4)))].sort((p,q)=>p-q);
+  for(let i=0;i<cs.length-1;i++){const t0=cs[i],t1=cs[i+1],len=(t1-t0)*lay.L/U;if(len<1)continue;
+   const at0=t0===0||t1!==1,S=P(at0?t0:t1),E=P(at0?t1:t0),ex=(E[0]-S[0])/(len*U),ey=(E[1]-S[1])/(len*U),n=Math.ceil(len/.267)+1;
+   const im=new THREE.InstancedMesh(new THREE.BoxGeometry(VW,VH,.012),blindM,n);im.castShadow=true;im.receiveShadow=true;im.userData.blind=1;im.frustumCulled=false;upper.add(im);
+   bar([S[0]+nx*OFF,S[1]+ny*OFF],[E[0]+nx*OFF,E[1]+ny*OFF],8.64,8.84,.24,trackM,upper,false,false).userData.blindTrack=1;
+   blinds.push({im,S,ex,ey,len,n,rot,nx,ny});}}
+ const bDummy=new THREE.Object3D();
+ const setBlinds=f=>{f=Math.min(1,Math.max(0,+f||0));const sp=.03+(.267-.03)*Math.min(1,f/.75),ang=f<=.75?Math.PI/2:Math.PI/2-(Math.PI/2-.1)*((f-.75)/.25);
+  for(const bl of blinds){for(let i=0;i<bl.n;i++){const d=Math.min(.15+i*sp,bl.len-.1)*U;bDummy.position.set((bl.S[0]+bl.ex*d+bl.nx*OFF)/U,.1+VH/2,(bl.S[1]+bl.ey*d+bl.ny*OFF)/U);
+    bDummy.rotation.set(0,bl.rot+ang,0);bDummy.updateMatrix();bl.im.setMatrixAt(i,bDummy.matrix);}bl.im.instanceMatrix.needsUpdate=true;bl.im.computeBoundingSphere();}
+  renderer.shadowMap.needsUpdate=true;};
+ setBlinds(0);
  for(const[cx,cy]of GEO.columns){const m=new THREE.Mesh(new THREE.CylinderGeometry(GEO.colR/U,GEO.colR/U,CEIL,28),mats.column);m.position.set(cx/U,CEIL/2,cy/U);add(m,tall);counts.columns++;}
  // balcony: wood deck, glass railing 3.5 ft, slab of the balcony above (invisible, casts shade)
  const B=GEO.balcony;boxAt(B.x0,800,B.x1,B.y1,-.45,-.06,mats.deck);counts.balcony++;
@@ -1933,7 +1975,7 @@ function build3D(OrbitControls){
     const s=new THREE.Color().setRGB(k[0],k[1],k[2],THREE.SRGBColorSpace);col.setXYZ(i,s.r,s.g,s.b);}col.needsUpdate=true;};
  }
  new ResizeObserver(()=>resize3D()).observe(host);
- return{renderer,scene,camera,controls,tall,upper,shade,furn,map:new Map(),counts,doorLeaves,mirrors,fitMeshes,sun,hemi,amb,fill1,fill2,dome:T3sky.dome,setSky:T3sky.set,tgt,placeSun,mats,selLine:null,looping:false};
+ return{renderer,scene,camera,controls,tall,upper,shade,furn,map:new Map(),counts,doorLeaves,mirrors,fitMeshes,sun,hemi,amb,fill1,fill2,dome:T3sky.dome,setSky:T3sky.set,blinds,setBlinds,tgt,placeSun,mats,selLine:null,looping:false};
 }
 // furniture as simple shaped pieces (feet; local x = width, z = depth with the front at +z, y up)
 function build3DPiece(it){
@@ -2124,6 +2166,12 @@ function lightLoad(){try{const v=parseFloat(localStorage.getItem(subKey('bay832-
 function setRoomLight(v,noSave){roomLight=Math.min(1,Math.max(0,+v||0));const r=$('lightR');if(document.activeElement!==r)r.value=Math.round(roomLight*100);
  $('lightLbl').textContent=roomLight<=0?'Daylight only':roomLight>=1?'Full':Math.round(roomLight*100)+'%';if(!noSave)try{localStorage.setItem(subKey('bay832-light'),String(roomLight));}catch(e){}if(T3)light3D(sunState());}
 $('lightR').addEventListener('input',e=>setRoomLight(+e.target.value/100));
+// the Blinds slider (Nov 27): 0 = open (vanes stacked at the corner end), up to 75 the vanes slide across, then they turn flat; 100 = closed. Saved per browser.
+let blindsF=0;
+function blindsLoad(){try{const v=parseFloat(localStorage.getItem(subKey('bay832-blinds')));blindsF=isFinite(v)?Math.min(1,Math.max(0,v)):0;}catch(e){blindsF=0;}}
+function setBlindsUI(v,noSave){blindsF=Math.min(1,Math.max(0,+v||0));const r=$('blindR');if(document.activeElement!==r)r.value=Math.round(blindsF*100);
+ $('blindLbl').textContent=blindsF<=0?'Open':blindsF>=1?'Closed':Math.round(blindsF*100)+'%';if(!noSave)try{localStorage.setItem(subKey('bay832-blinds'),String(blindsF));}catch(e){}if(T3&&T3.setBlinds)T3.setBlinds(blindsF);}
+$('blindR').addEventListener('input',e=>setBlindsUI(+e.target.value/100));
 function light3D(s){if(!T3)return;T3.renderer.shadowMap.needsUpdate=true;const{sun,hemi,amb,scene,placeSun}=T3,a=s.alt,day=smooth(-6,8,a),k=smooth(0,25,a);
  if(a>0){placeSun(s.bearing,Math.max(a,1.5));sun.intensity=2.8*smooth(0,5,a);sun.color.setRGB(1,.7+.27*k,.45+.5*k,THREE.SRGBColorSpace);}else sun.intensity=0;
  const L=roomLight;hemi.intensity=(.07+.9*day)*(1-L)+2.3*L;amb.intensity=(.05+.2*day)*(1-L)+.7*L;
@@ -2136,7 +2184,7 @@ function light3D(s){if(!T3)return;T3.renderer.shadowMap.needsUpdate=true;const{s
  if(T3.setSky)T3.setSky(c,day);}
 function stopPlay(){clearInterval(playT);playT=null;$('sPlay').textContent='▶ Play the day';}
 function initSun(){const now=new Date(),start=Date.UTC(now.getFullYear(),0,1);sunDoy=Math.min(364,Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-start)/864e5));sunMin=now.getHours()*60+now.getMinutes();
- try{const n=parseFloat(localStorage.getItem('bay832-north'));if(isFinite(n)&&Math.abs(n)<=30)northOff=n;}catch(e){}lightLoad();setRoomLight(roomLight,true);
+ try{const n=parseFloat(localStorage.getItem('bay832-north'));if(isFinite(n)&&Math.abs(n)<=30)northOff=n;}catch(e){}lightLoad();setRoomLight(roomLight,true);blindsLoad();setBlindsUI(blindsF,true);
  if(sunState().alt<=0)sunMin=720;
  $('sDay').value=sunDoy;$('sTime').value=sunMin;$('sNorth').value=northOff;$('sNorthLbl').textContent=(northOff>0?'+':'')+northOff+'°';drawNorth();applySun();}
 $('sDay').addEventListener('input',e=>{sunDoy=+e.target.value;applySun();});
@@ -2144,7 +2192,7 @@ $('sTime').addEventListener('input',e=>{sunMin=+e.target.value;applySun();});
 $('sNorth').addEventListener('input',e=>{northOff=+e.target.value;$('sNorthLbl').textContent=(northOff>0?'+':'')+northOff+'°';try{localStorage.setItem(subKey('bay832-north'),northOff);}catch(_){}drawNorth();applySun();});
 $('sPlay').onclick=()=>{if(playT){stopPlay();return;}const inf=sunState().info,r=inf.rise??0,st=inf.set??1439;if(sunMin<r-60||sunMin>=st)sunMin=Math.max(0,r-30);
  $('sPlay').textContent='❚❚ Pause';playT=setInterval(()=>{sunMin+=4;if(sunMin>=Math.min(1439,st+30)){stopPlay();}$('sTime').value=sunMin;applySun();},60);};
-{const o=open3D;open3D=async()=>{const r=await o();if(r)applySun();return r;};}
+{const o=open3D;open3D=async()=>{const r=await o();if(r){applySun();if(T3.setBlinds)T3.setBlinds(blindsF);}return r;};}
 // self-tests for sunlight
 T('sun on Dec 21 at 12:15 is 22 to 24 degrees high at bearing 175 to 185',()=>{const p=sunPos(torontoToUTC(2026,11,21,735),GEO.lat,GEO.lng);return{ok:p.alt>=22&&p.alt<=24&&p.bearing>=175&&p.bearing<=185,detail:p.alt.toFixed(2)+' degrees high, bearing '+p.bearing.toFixed(1)};});
 T('sunrise, sunset and window hours',()=>{const saved=northOff;northOff=0;const i=dayInfo(2026,11,21);northOff=saved;const lastSun=Math.max(...i.win.flat().flat());
