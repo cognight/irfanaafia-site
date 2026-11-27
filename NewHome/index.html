@@ -413,9 +413,24 @@ const SOFAS=[['Wrought Studio Hogle U-shaped','usect',127.6,95.7,33],['Wrought S
  .map(([name,shape,w,d,h,color])=>({name,shape,w,d,h,color:color||BEIGE}));
 // Store links: pieces Claude read from product pages Irfan pasted in chat (exact sizes; colours approximate; simple shapes until step B)
 const PICKS=[
- {name:'POVISON round stone table, 59 in',shape:'round',w:59,d:59,h:29.5,color:'#e7e3dc',color2:'#6b4f36',link:'https://www.wayfair.ca/furniture/pdp/povison-modern-sintered-stone-round-dining-table-with-u-shaped-leg-seats-4-to-6-kitchen-table-for-living-room-c114351123.html?piid=1645316377%2C1645316378%2C1645316381'}   // Wayfair, Nov 27: 29.5" H x 59" round, Pandora stone top, bronze U-shaped base, seats 6; also 47 and 51 in
+ {name:'POVISON round stone table, 59 in',shape:'round',w:59,d:59,h:29.5,color:'#e7e3dc',color2:'#6b4f36',link:'https://www.wayfair.ca/furniture/pdp/povison-modern-sintered-stone-round-dining-table-with-u-shaped-leg-seats-4-to-6-kitchen-table-for-living-room-c114351123.html?piid=1645316377%2C1645316378%2C1645316381'},   // Wayfair, Nov 27: 29.5" H x 59" round, Pandora stone top, bronze U-shaped base, seats 6; also 47 and 51 in
+ // Wayfair picks read from their product pages (Nov 27): exact sizes, the page's default colour, a simple shape
+ {name:'Crewkerne cat tree, 53 in',shape:'cattree',w:18.1,d:16.1,h:53.2,color:'#c9c9c6',link:'https://www.wayfair.ca/pet/pdp/archie-oscar-532-crewkerne-multi-level-cat-tree-with-sisal-scratching-post-ramp-and-perch-bed-c100193219.html'},   // Archie & Oscar, light grey
+ {name:'Solid wood cat tree, 58 in',shape:'cattree',w:35.4,d:30,h:58,color:'#ebe2cf',link:'https://www.wayfair.ca/pet/pdp/tucker-murphy-pet-heavy-duty-solid-wood-cat-tree-for-large-cats-58h-c114188662.html'},   // Tucker Murphy Pet, cream
+ {name:'Linkwood litter box cabinet',shape:'cabinet',w:31.5,d:20.9,h:19.4,color:'#7a5a40',link:'https://www.wayfair.ca/pet/pdp/three-posts-linkwood-litter-box-enclosure-c006544326.html'},   // Three Posts, rustic brown
+ {name:'Steel litter box, extra large',shape:'box',w:26,d:18,h:12,color:'#b8bcc0',link:'https://www.wayfair.ca/pet/pdp/rebrilliant-stainless-steel-cat-litter-box-extra-large-open-top-high-sides-metal-litter-pan-for-big-cats-multi-cat-households-elderly-disabled-cats-anti-splash-non-stick-c121888917.html'},   // Rebrilliant, open top
+ {name:'George Oliver round table, 46 in',shape:'round',w:46,d:46,h:29.5,color:'#c9a77c',link:'https://www.wayfair.ca/furniture/pdp/george-oliver-46-round-pedestal-dining-table-c110175717.html'},   // pedestal, natural, seats 4
+ {name:'Ebern extendable table (open)',shape:'table',w:78.7,d:31.5,h:29.5,color:'#7a5a40',color2:'#262626',link:'https://www.wayfair.ca/furniture/pdp/ebern-designs-rectangular-extendable-dining-table-c111888849.html'},   // 78.7 in fully open, seats 8; the page gives no closed length
+ {name:'Corrigan leather dining chair',shape:'chair',w:20.3,d:22.8,h:31,color:'#7a5a40',link:'https://www.wayfair.ca/furniture/pdp/corrigan-studio-modern-203-w-faux-leather-dining-chairs-set-of-2-upholstered-kitchen-chairs-with-solid-wood-legs-easy-clean-lxlo1930.html'},   // faux leather, sold as a set of 2
+ {name:'Dulane TV stand, 70 in',shape:'cabinet',w:70,d:15.7,h:19.7,color:'#6b4a32',link:'https://www.wayfair.ca/furniture/pdp/willa-arlo-interiors-dulane-70-modern-tv-stand-with-open-shelf-large-storage-space-for-tvs-up-to-75-c116671177.html'},   // Willa Arlo, walnut, for TVs up to 75 in
+ {name:'Winchester oval coffee table',shape:'table',w:47.2,d:23.6,h:16.7,color:'#ece9e4',color2:'#c9a35a',link:'https://www.wayfair.ca/furniture/pdp/ivy-bronx-winchester-4724-w-oval-stone-and-faux-marble-coffee-table-with-iron-base-c113870307.html'},   // Ivy Bronx, stone top, gold base; drawn as a rectangle
+ {name:'Monty rug, 7 ft 10 x 10 ft',shape:'rug',w:120,d:94,h:0.5,color:'#ece5d6',link:'https://www.wayfair.ca/rugs/pdp/amber-lewis-x-loloi-monty-ivory-beige-area-rug-abeh1210.html'},   // Amber Lewis x Loloi, ivory and beige
+ {name:'Lark Manor slim shoe cabinet',shape:'cabinet',w:31.5,d:9.8,h:40.9,color:'#7a5a40',link:'https://www.wayfair.ca/storage-organization/pdp/lark-manor-16-pair-shoe-storage-cabinet-with-2-flip-drawers-open-cubby-and-adjustable-shelves-side-hooks-entryway-c116897930.html'},   // 16 pairs, 9.8 in deep, for the hall
+ {name:'Paloma 2-drawer nightstand',shape:'cabinet',w:24,d:16,h:23.5,color:'#262626',link:'https://www.wayfair.ca/furniture/pdp/allmodern-paloma-2-drawer-nightstand-c011029462.html'},   // AllModern, black
+ {name:'Lodell boucle armchair',shape:'sofa',w:41.7,d:34.2,h:35.8,color:'#ece7dd',color2:'#c9a77c',link:'https://www.wayfair.ca/furniture/pdp/corrigan-studio-lodell-417-wide-armchair-c110025479.html'},   // Corrigan Studio, white boucle, wood legs
+ {name:'East Urban writing desk',shape:'desk',w:43.3,d:17.7,h:29.5,color:'#6b4a32',link:'https://www.wayfair.ca/furniture/pdp/east-urban-home-writing-desk-with-storage-c117541538.html'},   // walnut, with storage
 ];
-CAT.unshift({group:'Store links',items:PICKS});
+CAT.unshift({group:'Store picks',items:PICKS});
 const ALLSPECS=[...CAT.flatMap(g=>g.items),...SOFAS];
 
 // Shared layout state: the 2D plan and the 3D view both read S.items
@@ -445,7 +460,11 @@ function guessShape(n){n=String(n||'').toLowerCase();
  if(/\b(tv|television|oled|qled|smart tv|monitor)\b/.test(n)&&!/\b(stand|console|cabinet|unit|table|mount)\b/.test(n))return'flat';
  const furn=/\b(beds?|bunk|loft|futon|daybed|sofas?|couch|chairs?|tables?|desks?|bench|ottoman|dresser|cabinet|vanity|wardrobe)\b/.test(n);   // "bed frame" and "dresser with mirror" are furniture
  if(!furn&&/\b(frame|framed|poster|print|canvas|artwork|wall art|painting|photo)\b/.test(n))return'frame';
- if(!furn&&/\bmirror\b/.test(n))return'mirror';if(/floating shelf|wall shelf|\bledge\b/.test(n))return'ledge';if(/\blamps?\b/.test(n))return'lamp';
+ if(!furn&&/\bmirror\b/.test(n))return'mirror';
+ if(/\bcat (tree|tower|condo|house)|scratching post|kitty (tree|tower)/.test(n))return'cattree';   // before "bed": many cat trees have a "perch bed"
+ if(/litter box (enclosure|furniture|cabinet)|litter (enclosure|cabinet)|(enclosure|cabinet) for (a )?litter/.test(n))return'cabinet';if(/\blitter (box|pan|tray)\b/.test(n))return'box';
+ if(/\b(arm ?chair|accent chair|club chair|barrel chair|lounge chair|wingback)\b/.test(n)&&!/\b(office|desk|dining|folding|gaming)\b/.test(n))return'sofa';   // an upholstered armchair has arms and a back, like a small sofa
+ if(/floating shelf|wall shelf|\bledge\b/.test(n))return'ledge';if(/\blamps?\b/.test(n))return'lamp';
  // the product is the first furniture word: "Round Dining Table with U-shaped Leg" is a table, "Dining Chairs for a Kitchen Table" are chairs
  const HEAD=[[/(sofa|couch|sectional|loveseat|settee|chaise)/,'SOFA'],[/\btables?\b/,'TABLE'],[/desks?\b/,'desk'],[/beds?\b/,'bed'],[/chairs?\b/,'chair'],[/stools?\b/,'stool'],
   [/(ottoman|pouf)/,'ottoman'],[/\brugs?\b/,'rug'],[/\b(tv stand|media console|tv console|tv unit|credenza|sideboard|dressers?|cabinets?|wardrobes?|nightstands?|chests?)\b/,'cabinet'],[/(shel(f|ves|ving)|bookcase)/,'shelf'],[/plants?\b/,'plant']];   // no word start on most, so Bookshelf, Barstool, Daybed and Pouffe count
@@ -478,7 +497,7 @@ function parseListing(sizeText,nameText,type){
   if(w>0&&!(d>0))d=FLAT[shape];}
  if(!(w>0&&d>0))return null;
  const r1=v=>Math.round(v*10)/10;
- return{name,shape,w:r1(w),d:r1(d),h:r1(h>0?h:(FLAT[shape]!=null?24:33)),color:['sofa','lsect','usect','pit'].includes(shape)?BEIGE:COL[shape]||COL.box};
+ return{name,shape,w:r1(w),d:r1(d),h:r1(h>0&&!(shape==='rug'&&h>4)?h:(FLAT[shape]!=null?24:shape==='rug'?.5:33)),color:['sofa','lsect','usect','pit'].includes(shape)?BEIGE:COL[shape]||COL.box};
 }
 // Footprint: local rectangles (plan units, centred on the piece) used by the fit check and 3D seats
 function parts(it){const W=it.w*IN,D=it.d*IN,x0=-W/2,y0=-D/2,x1=W/2,y1=D/2,s=Math.min(D,38*IN),cw=Math.min(W/2,38*IN);
@@ -1117,7 +1136,7 @@ $('lWall').addEventListener('change',listingPreview);
 // (browsers block it, and stores like Wayfair turn away anything that is not a person's browser); the page then finds the name, sizes, type and colours itself
 const READER='https://r.jina.ai/';
 let readerFetch=(u,o)=>fetch(u,o);   // the self-test swaps this, so it never goes online
-const COLOURS=[['off white','#ece6d8'],['off-white','#ece6d8'],['light grey','#c9c9c6'],['light gray','#c9c9c6'],['dark grey','#5d5f61'],['dark gray','#5d5f61'],['light blue','#a7bfd3'],['navy','#2c3a55'],
+const COLOURS=[['white boucle','#ece7dd'],['natural wood','#c9a77c'],['stainless','#b8bcc0'],['rustic brown','#7a5a40'],['off white','#ece6d8'],['off-white','#ece6d8'],['light grey','#c9c9c6'],['light gray','#c9c9c6'],['dark grey','#5d5f61'],['dark gray','#5d5f61'],['light blue','#a7bfd3'],['navy','#2c3a55'],
  ['white','#f2f0eb'],['ivory','#ece5d6'],['cream','#ebe2cf'],['beige','#d6c6aa'],['sand','#d6c4a3'],['oatmeal','#d9cdb6'],['linen','#ddd3c0'],['taupe','#a89a8a'],['greige','#b9b0a3'],['charcoal','#3f4144'],['grey','#9a9b9a'],['gray','#9a9b9a'],
  ['black','#262626'],['espresso','#3b2a20'],['chocolate','#5a3e2b'],['walnut','#6b4a32'],['brown','#7a5a40'],['teak','#9a6a3c'],['oak','#b88a5a'],['natural','#c9a77c'],['camel','#b08a5e'],['tan','#b08a5e'],['cognac','#9a5b34'],
  ['rust','#a2502f'],['terracotta','#b5603f'],['orange','#d07a3a'],['burgundy','#6d2433'],['red','#a8352f'],['blush','#e2b8b2'],['pink','#e2b8b2'],['mustard','#c9a03a'],['yellow','#e0c050'],['gold','#c9a35a'],['brass','#b5964f'],
@@ -1127,7 +1146,10 @@ function colourOf(s){s=' '+String(s||'').toLowerCase()+' ';for(const[n,c]of COLO
 function readStorePage(md,url){
  const title=((/^Title:\s*(.+)$/m.exec(md)||[])[1]||'').trim();
  const t=(md.split(/Markdown Content:/)[1]||md).replace(/!\[[^\]]*\]\([^)]*\)/g,' ').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/\r/g,'');
- const full=title.replace(/\s*&\s*Reviews\b.*$/i,'').replace(/\s+[|–-]\s+[^|–-]{2,40}$/,'').trim();   // drop "& Reviews - Wayfair Canada", " - IKEA CA", " | Structube"
+ const brand=(()=>{try{return new URL(url).hostname.replace(/^www\./,'').split('.')[0].toLowerCase().replace(/[^a-z0-9]/g,'');}catch(e){return'';}})();
+ let full=title.replace(/\s*&\s*Reviews\b.*$/i,'');const sfx=/\s+[|–-]\s+([^|–-]{2,40})$/.exec(full);   // cut " - IKEA CA" or " | Structube", but not "Paloma 2 - Drawer Nightstand"
+ if(sfx&&((brand&&sfx[1].toLowerCase().replace(/[^a-z0-9]/g,'').includes(brand))||/\b(ikea|structube|wayfair|amazon|best ?buy|walmart|article|eq3|cb2|west elm|costco|the brick|leon'?s|simons|urban barn)\b/i.test(sfx[1])))full=full.slice(0,sfx.index);
+ full=full.replace(/[™®]/g,'').replace(/\s{2,}/g,' ').trim();   // drop "& Reviews - Wayfair Canada", " - IKEA CA", " | Structube"
  let name=full;if(name.length>48){const c=name.slice(12).search(/,\s|\s(with|for)\s/i);if(c>=0)name=name.slice(0,12+c);}name=name.slice(0,80)||'Store piece';
  // the product's own sizes, never the box's: "Overall Dimensions", plain Width, Depth and Height, or the first H x W x D
  const noBox=s=>{const i=s.search(/(^|\n)\s*(#+\s*|[*-]\s*)?(packag|shipping (dimensions|weight))|box \d+ of/i);return i>=0?s.slice(0,i):s;},cands=[];   // only a Packaging heading or list item, not "the packaging is..." in a description
@@ -1142,15 +1164,18 @@ function readStorePage(md,url){
  let sp=null;for(const c of cands){const p=parseListing(c,full);if(p&&p.w>0&&p.d>0){sp=p;sp.sizes=c.trim().slice(0,120);break;}}
  if(!sp)return null;sp.name=name;
  if(sp.shape==='table'&&/Overall Shape\s*[|:\s]*Round/i.test(t))sp.shape='round';
- const field=re=>{const m=re.exec(t);return m?t.slice(m.index+m[0].length,m.index+m[0].length+60).replace(/^[\s|:]+/,'').split(/\n|\|/)[0]:'';};
- const main=colourOf(field(/(Upholstery|Table Top|Top|Fabric|Cover|Seat)\s+Colou?r\s*:/i))||colourOf(field(/(^|\n|\|)\s*Colou?r\s*:/i))||colourOf(full),base=colourOf(field(/(Table Base|Base|Leg|Frame)\s+Colou?r\s*:/i));
+ const field=re=>{const m=re.exec(t);return m?t.slice(m.index+m[0].length,m.index+m[0].length+60).replace(/^[\s|:]+/,'').split(/\n|\|/)[0].trim():'';},CL='Colou?r(?:\\s*\\/\\s*Finish)?';
+ const pair=field(new RegExp('(^|\\n|\\|)\\s*(?:Top\\s+)?Colou?r\\s*\\/\\s*Base Colou?r\\s*:?','i')).split('/');   // Wayfair "Colour/Base Colour: White/Gold"
+ const main=colourOf(field(new RegExp('(Upholstery|Table Top|Top|Fabric|Cover|Seat)\\s+'+CL+'\\s*:?','i')))||colourOf(field(/(^|\n|\|)\s*Fabric\s*:/i))||colourOf(pair.length>1?pair[0]:'')||colourOf(field(new RegExp('(^|\\n|\\|)\\s*'+CL+'\\s*(?::|(?=[ \\t]*(\\n|\\|)))','i')))||colourOf(full),
+  base=colourOf(pair.length>1?pair[1]:'')||colourOf(field(new RegExp('(Table Base|Base|Leg|Frame)\\s+'+CL+'\\s*:?','i')));
+ if(sp.shape==='rug'){const ph=/Pile Height\s*[|:\s]*(\d+(?:\.\d+)?)/i.exec(t);sp.h=ph&&+ph[1]<4?+ph[1]:Math.min(sp.h,.5);}
  if(main)sp.color=main;if(base)sp.color2=base;const L=safeLink(url);if(L)sp.link=L;return sp;}
 async function readStoreLink(raw){const msg=$('lGetMsg'),url=safeLink(raw);
  if(!url){msg.textContent='Paste the product page address. It starts with https://';msg.className='small warn';return null;}
  const host=new URL(url).hostname.replace(/^www\./,'');msg.textContent='Reading the page from '+host+'...';msg.className='small';$('lGet').disabled=true;
  const get=async u=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),35000);try{const r=await readerFetch(READER+u,{signal:ac.signal});if(!r.ok)throw new Error('status '+r.status);return await r.text();}finally{clearTimeout(tm);}};
  let sp=null,err=null;   // stores sometimes hand the reader a cut-down page without the specs: ask once more (past the reader's cache) before giving up
- for(let i=0;i<2&&!sp;i++){if(i){msg.textContent='Asking '+host+' once more...';await new Promise(res=>setTimeout(res,1200));}
+ for(let i=0;i<3&&!sp;i++){if(i){msg.textContent='Asking '+host+' again...';await new Promise(res=>setTimeout(res,1200*i));}
   try{sp=readStorePage(await get(i?url+(url.includes('?')?'&':'?')+'r='+Date.now():url),url);err=null;}catch(e){err=e;}}
  $('lGet').disabled=false;
  if(!sp){msg.textContent=err?'Could not read the page from here. Try again in a minute. (On the claude.ai copy this is blocked: use irfanaafia.com/NewHome.) Or type the sizes below.':'Read the page from '+host+' but could not find the sizes. Type them below from the store page.';msg.className='small warn';return null;}
@@ -1425,7 +1450,7 @@ T('listing: Wayfair pages and furniture names',()=>{const r={},P=parseListing,G=
  const c=P('30 H x 72 L x 36 W','Dining table');r.lengthIsWidth=!!c&&c.w===72&&c.d===36;
  const d=P('80 L x 60 W x 14 H','Queen platform bed');r.bedLengthIsDepth=!!d&&d.shape==='bed'&&d.w===60&&d.d===80;
  r.names=G('Table lamp with linen shade')==='lamp'&&G('Set of 2 dining chairs for kitchen table')==='chair'&&G('Wrought Studio Hogle U-shaped')==='usect'&&G('L-shaped corner desk')==='desk'&&G('Modern sofa bed')==='sofa'&&G('Bedside table')==='table'&&G('Walnut TV stand 60 in')==='cabinet'
-  &&G('Bookshelf')==='shelf'&&G('Barstool')==='stool'&&G('Daybed')==='bed'&&G('Pouffe')==='ottoman'&&G('Sofabed')==='sofa'&&G('Armchair')==='chair'&&G('Bookshelves, set of 2')==='shelf';
+  &&G('Bookshelf')==='shelf'&&G('Barstool')==='stool'&&G('Daybed')==='bed'&&G('Pouffe')==='ottoman'&&G('Sofabed')==='sofa'&&G('Armchair')==='sofa'&&G('Office chair')==='chair'&&G('Crewkerne Multi-Level Cat Tree with Perch Bed')==='cattree'&&G('Linkwood Litter Box Enclosure')==='cabinet'&&G('Bookshelves, set of 2')==='shelf';
  try{$('lName').value=N;$('lSize').value='29.5 H x 59 L x 59 W';$('lLink').value='https://www.wayfair.ca/x/pdp/t.html?piid=1&auctionId=abc&trackingId=z';$('lLink').dispatchEvent(new Event('input'));
   r.previewSaysLink=/with its store link/.test($('lPrev').textContent)&&/as round table/.test($('lPrev').textContent);
   $('lAdd').click();const it=getItem(S.sel);r.addsWithLink=!!it&&it.shape==='round'&&it.w===59&&it.link==='https://www.wayfair.ca/x/pdp/t.html?piid=1';
@@ -1442,9 +1467,10 @@ T('store links: pieces keep their store page',()=>{const snap=serialize(),r={};
   const bad=parseLayout('[{"name":"x","link":"javascript:alert(1)","color2":"red"},{"name":"y","link":"http://example.com"}]');r.unsafeDropped=!bad[0].link&&!bad[0].color2&&!bad[1].link;
   r.oldLayoutsLoad=parseLayout('{"model":"x","version":1,"items":[{"name":"Sofa","shape":"sofa","w":84,"d":36,"h":33,"rot":0,"color":"#cbb89a","x":600,"y":560}]}')[0].link===undefined;
   const s=addPiece(specNamed('Sofa'));select(s.id);r.noLinkNoRow=$('eLinkRow').hidden;
-  r.chip=[...document.querySelectorAll('#chips .chip')].some(b=>b.textContent==='Store links');
+  r.chip=[...document.querySelectorAll('#chips .chip')].some(b=>b.textContent==='Store picks');
+  r.picks=PICKS.length===15&&PICKS.every(p=>/^https:\/\/www\.wayfair\.ca\/[a-z-]+\/pdp\//.test(p.link)&&p.w>0&&p.d>0&&p.h>0)&&PICKS.some(p=>p.shape==='cattree')&&PICKS.some(p=>/litter/i.test(p.name));
  }finally{loadLayout(snap);changed();}
- return okR(r,9,'the Wayfair table keeps its exact size, base colour and store link; the card links to it safely; the link saves and copies; unsafe links are dropped; old layouts still load');});
+ return okR(r,10,'15 store picks with real Wayfair links; the Wayfair table keeps its exact size, base colour and store link; the card links to it safely; the link saves and copies; unsafe links are dropped; old layouts still load');});
 T('the coat closet is open, with a rod and a shelf',async()=>{const r={};
  r.noFrontIn2D=!GEO.closets.some(c=>c.a[0]===705)&&!!svg.querySelector('#gClosets .rod')&&!!svg.querySelector('#gClosets .opening');
  if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};setWalls('full');
@@ -1524,7 +1550,7 @@ T('paste a store link: the page reads the product by itself',async()=>{const r={
  try{S.items=[];S.sel=null;changed();readerFetch=async()=>({ok:true,text:async()=>WF});$('lLink').value=URL1;$('lGet').click();
   const t0=performance.now();while(!S.items.length&&performance.now()-t0<3000)await new Promise(res=>setTimeout(res,30));const it=S.items[0];
   r.addsByItself=!!it&&it.shape==='round'&&it.w===59&&it.color2==='#6b4f36'&&!!it.link&&S.sel===it.id&&/Added POVISON/.test($('lGetMsg').textContent)&&$('lName').value===it.name;
-  let calls=0;readerFetch=async()=>{calls++;throw new TypeError('blocked');};$('lGet').click();const t1=performance.now();while(!/irfanaafia/.test($('lGetMsg').textContent)&&performance.now()-t1<4000)await new Promise(res=>setTimeout(res,50));r.failureExplains=calls===2&&S.items.length===1&&/irfanaafia\.com\/NewHome/.test($('lGetMsg').textContent);
+  let calls=0;readerFetch=async()=>{calls++;throw new TypeError('blocked');};$('lGet').click();const t1=performance.now();while(!/irfanaafia/.test($('lGetMsg').textContent)&&performance.now()-t1<6000)await new Promise(res=>setTimeout(res,50));r.failureExplains=calls===3&&S.items.length===1&&/irfanaafia\.com\/NewHome/.test($('lGetMsg').textContent);
  }finally{readerFetch=f0;$('lLink').value='';$('lGetMsg').textContent='';$('lName').value='';$('lSize').value='';$('lType').value='auto';$('lWall').checked=false;listingPreview();loadLayout(snap);changed();}
  return okR(r,7,'Wayfair, IKEA (a loveseat and a bed) and Structube pages give the right name, size, type and colours (never the box size); a pasted link adds the piece by itself; a blocked page explains what to do');});
 T('shared versions with Aafia (with a stand-in for Firebase)',async()=>{const r={},snap=serialize(),m0=JSON.stringify(META),k0=storeKey,b0=shareBackend,d0=SHARE_DELAY;let localA=null;
