@@ -421,6 +421,7 @@ const SOFAS=[['Wrought Studio Hogle U-shaped','usect',127.6,95.7,33],['Wrought S
 const PICKS=[
  {name:'POVISON round stone table, 59 in',shape:'round',w:59,d:59,h:29.5,color:'#e7e3dc',color2:'#6b4f36',link:'https://www.wayfair.ca/furniture/pdp/povison-modern-sintered-stone-round-dining-table-with-u-shaped-leg-seats-4-to-6-kitchen-table-for-living-room-c114351123.html?piid=1645316377%2C1645316378%2C1645316381'},   // Wayfair, Nov 27: 29.5" H x 59" round, Pandora stone top, bronze U-shaped base, seats 6; also 47 and 51 in
  // Wayfair picks read from their product pages (Nov 27): exact sizes, the page's default colour, a simple shape
+ {name:'Mercer41 cloud sofa and 2 ottomans',shape:'usect',w:123.6,d:60.6,h:34.6,color:'#ece6da',color2:'#1f1f1f',style:'cloud pillow-arms block-legs corduroy ottomans-2',link:'https://www.wayfair.ca/furniture/pdp/mercer41-upholstered-modular-sectional-sofa-cloud-couch-c113861865.html?piid=2099617116%2C2099733195'},   // the one Aafia sent (iMessage, Nov): ivory corduroy, a 123.6 in sofa with two 36.2 x 26 in ottomans in front of the ends
  {name:'Crewkerne cat tree, 53 in',shape:'cattree',w:18.1,d:16.1,h:53.2,color:'#c9c9c6',link:'https://www.wayfair.ca/pet/pdp/archie-oscar-532-crewkerne-multi-level-cat-tree-with-sisal-scratching-post-ramp-and-perch-bed-c100193219.html'},   // Archie & Oscar, light grey
  {name:'Solid wood cat tree, 58 in',shape:'cattree',w:35.4,d:30,h:58,color:'#ebe2cf',link:'https://www.wayfair.ca/pet/pdp/tucker-murphy-pet-heavy-duty-solid-wood-cat-tree-for-large-cats-58h-c114188662.html'},   // Tucker Murphy Pet, cream
  {name:'Linkwood litter box cabinet',shape:'cabinet',w:31.5,d:20.9,h:19.4,color:'#7a5a40',link:'https://www.wayfair.ca/pet/pdp/three-posts-linkwood-litter-box-enclosure-c006544326.html'},   // Three Posts, rustic brown
@@ -449,13 +450,13 @@ function newItem(spec,x,y){return{id:uid(),name:spec.name,shape:SHAPES.includes(
 // optional fields (Nov 27): link, the store page a piece came from (https only, tracking bits removed); color2, the legs or base
 const HEX=/^#[0-9a-f]{6}$/i;
 function safeLink(u){try{const x=new URL(String(u||'').trim());if(x.protocol!=='https:')return'';for(const k of[...x.searchParams.keys()])if(/^(utm_.*|auctionid|trackingid|adtypeid|gclid|fbclid|l|ref|refid|clickid)$/i.test(k))x.searchParams.delete(k);x.hash='';const s=x.toString();return s.length<=600?s:'';}catch(e){return'';}}
-function extraFields(o){const L=safeLink(o.link);return{...(L?{link:L}:{}),...(HEX.test(o.color2||'')?{color2:o.color2}:{}),...(o.locked===true?{locked:true}:{})};}
+function extraFields(o){const L=safeLink(o.link),st=cleanStyle(o.style);return{...(L?{link:L}:{}),...(HEX.test(o.color2||'')?{color2:o.color2}:{}),...(o.locked===true?{locked:true}:{}),...(st?{style:st}:{})};}
 function moveItem(id,x,y){const it=getItem(id);if(it){it.x=x;it.y=y;}return it;}
 function rotateItem(id,deg,abs){const it=getItem(id);if(it)it.rot=Math.round((((abs?deg:it.rot+deg)%360)+360)%360*10)/10;return it;}
 function resizeItem(id,w,d,h){const it=getItem(id);if(!it)return;if(w>0)it.w=w;if(d>0)it.d=d;if(h>0)it.h=h;return it;}
 function dupItem(id){const it=getItem(id);if(!it)return null;const c={...it,id:uid(),x:it.x+24,y:it.y+24};delete c.locked;S.items.push(c);return c;}
 function delItem(id){S.items=S.items.filter(i=>i.id!==id);if(S.sel===id)S.sel=null;}
-function serialize(){return JSON.stringify({model:'Our new home',version:1,units:'x and y in plan units (28.8 = 1 ft), sizes in inches',items:S.items.map(({id,name,shape,w,d,h,rot,color,x,y,z,link,color2,locked})=>({id,name,shape,w,d,h,rot,color,x:Math.round(x*10)/10,y:Math.round(y*10)/10,...(z>0?{z:Math.round(z*10)/10}:{}),...extraFields({link,color2,locked})}))});}
+function serialize(){return JSON.stringify({model:'Our new home',version:1,units:'x and y in plan units (28.8 = 1 ft), sizes in inches',items:S.items.map(({id,name,shape,w,d,h,rot,color,x,y,z,link,color2,locked,style})=>({id,name,shape,w,d,h,rot,color,x:Math.round(x*10)/10,y:Math.round(y*10)/10,...(z>0?{z:Math.round(z*10)/10}:{}),...extraFields({link,color2,locked,style})}))});}
 function parseLayout(txt){const o=JSON.parse(txt);const arr=Array.isArray(o)?o:o&&o.items;if(!Array.isArray(arr))throw new Error('no furniture list found in that text');
  return arr.map(i=>({id:String(i.id||uid()),name:String(i.name||'Piece').slice(0,80),shape:SHAPES.includes(i.shape)?i.shape:'box',w:Math.max(1,num(i.w,24)),d:Math.max(1,num(i.d,24)),h:Math.max(.5,num(i.h,24)),rot:num(i.rot,0),color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:'#c2b8a8',x:num(i.x,600),y:num(i.y,560),...(num(i.z,0)>0?{z:Math.min(108,num(i.z,0))}:{}),...extraFields(i)}));}
 function loadLayout(txt){S.items=parseLayout(txt);S.sel=null;}
@@ -506,7 +507,20 @@ function parseListing(sizeText,nameText,type){
  return{name,shape,w:r1(w),d:r1(d),h:r1(h>0&&!(shape==='rug'&&h>4)?h:(FLAT[shape]!=null?24:shape==='rug'?.5:33)),color:['sofa','lsect','usect','pit'].includes(shape)?BEIGE:COL[shape]||COL.box};
 }
 // Footprint: local rectangles (plan units, centred on the piece) used by the fit check and 3D seats
+// furniture style (Nov 27): a few known words matched to a product's photo, for example "cloud pillow-arms block-legs corduroy ottomans-2".
+// Worked out from the piece itself, then its catalogue entry (by link or name), then words in its name.
+const STYLE_WORDS=new Set(['cloud','pillow-arms','block-legs','corduroy','boucle','ottomans-2']);
+const cleanStyle=s=>String(s||'').toLowerCase().split(/[\s,]+/).filter(w=>STYLE_WORDS.has(w)).join(' ');
+function styleOf(it){let s=cleanStyle(it.style);if(!s){const c=ALLSPECS.find(p=>p.style&&((it.link&&p.link===it.link)||p.name===it.name));if(c)s=cleanStyle(c.style);}
+ const n=String(it.name||'').toLowerCase();if(/\bcloud\b/.test(n))s+=' cloud';if(/corduroy/.test(n))s+=' corduroy';if(/boucle/.test(n))s+=' boucle';return new Set(s.split(' ').filter(Boolean));}
+// fabric drawn in code, made once: wide-wale corduroy ribs (or a nubbly boucle), with a matching bump picture so the ribs catch the light
+const FABRIC={};
+function fabricTex(kind){if(FABRIC[kind])return FABRIC[kind];const mkc=(draw)=>{const c=document.createElement('canvas');c.width=c.height=128;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;};
+ let map,bump;if(kind==='boucle'){let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;const dots=x=>{x.fillStyle='#d8d8d8';x.fillRect(0,0,128,128);for(let i=0;i<900;i++){const v=170+r()*85|0;x.fillStyle=`rgb(${v},${v},${v})`;x.beginPath();x.arc(r()*128,r()*128,1+r()*2.2,0,7);x.fill();}};map=mkc(dots);bump=mkc(dots);}
+ else{const ribs=(lo,hi)=>x=>{for(let i=0;i<128;i++){const t=(i%13)/13,v=lo+(hi-lo)*Math.sin(Math.PI*t);x.fillStyle=`rgb(${v|0},${v|0},${v|0})`;x.fillRect(i,0,1,128);}};map=mkc(ribs(205,255));bump=mkc(ribs(40,255));}
+ map.colorSpace=THREE.SRGBColorSpace;return FABRIC[kind]={map,bump};}
 function parts(it){const W=it.w*IN,D=it.d*IN,x0=-W/2,y0=-D/2,x1=W/2,y1=D/2,s=Math.min(D,38*IN),cw=Math.min(W/2,38*IN);
+ if(it.shape==='usect'&&styleOf(it).has('ottomans-2')&&D>30*IN){const od=Math.min(26*IN,D-24*IN),ow=Math.min(36.2*IN,W/2-IN);return[[x0,y0,x1,y1-od],[x0,y1-od,x0+ow,y1],[x1-ow,y1-od,x1,y1]];}
  if(it.shape==='lsect'&&D>s+1)return[[x0,y0,x1,y0+s],[x1-cw,y0+s,x1,y1]];
  if(it.shape==='usect'&&D>s+1)return[[x0,y0,x1,y0+s],[x0,y0+s,x0+cw,y1],[x1-cw,y0+s,x1,y1]];
  return[[x0,y0,x1,y1]];}
@@ -674,7 +688,9 @@ function pieceShapes(g,it){
   case'lsect':{if(D<=s+1){body();r(x0,y0,W,back,dk);r(x0,y0,arm,D,lt);break;}
    el('polygon',{class:'body',points:P([[x0,y0],[x1,y0],[x1,y1],[x1-cw,y1],[x1-cw,y0+s],[x0,y0+s]]),fill:c,stroke:dk,'stroke-width':1.5},g);
    r(x0,y0,W,back,dk);r(x0,y0,arm,s,lt);ln(x1-cw,y0+s,x1,y0+s);ln(x1-cw,y0+back,x1-cw,y0+s);break;}
-  case'usect':{if(D<=s+1){body();r(x0,y0,W,back,dk);break;}
+  case'usect':{if(styleOf(it).has('ottomans-2')){const pp=parts(it);el('rect',{class:'body',x:pp[0][0],y:pp[0][1],width:pp[0][2]-pp[0][0],height:pp[0][3]-pp[0][1],rx:4,fill:c,stroke:dk,'stroke-width':1.5},g);r(x0,y0,W,back,dk);r(x0,y0,arm,pp[0][3]-y0,lt);r(x1-arm,y0,arm,pp[0][3]-y0,lt);
+    for(const q of pp.slice(1))el('rect',{class:'ottoman',x:q[0]+1,y:q[1]+2,width:q[2]-q[0]-2,height:q[3]-q[1]-2,rx:5,fill:c,stroke:dk,'stroke-width':1.5},g);break;}
+   if(D<=s+1){body();r(x0,y0,W,back,dk);break;}
    el('polygon',{class:'body',points:P([[x0,y0],[x1,y0],[x1,y1],[x1-cw,y1],[x1-cw,y0+s],[x0+cw,y0+s],[x0+cw,y1],[x0,y1]]),fill:c,stroke:dk,'stroke-width':1.5},g);
    r(x0,y0,W,back,dk);ln(x0,y0+s,x0+cw,y0+s);ln(x1-cw,y0+s,x1,y0+s);ln(x0+cw,y0+back,x0+cw,y0+s);ln(x1-cw,y0+back,x1-cw,y0+s);break;}
   case'pit':{body();r(x0,y0,W,back,dk);r(x0,y0,back,D,dk);r(x1-back,y0,back,D,dk);const n=3;for(let i=1;i<n;i++){const y=y0+back+(D-back)*i/n;ln(x0+back,y,x1-back,y);ln(x0+back+(W-2*back)*i/n,y0+back,x0+back+(W-2*back)*i/n,y1);}break;}
@@ -1179,6 +1195,12 @@ function readStorePage(md,url){
  let sp=null;for(const c of cands){const p=parseListing(c,full);if(p&&p.w>0&&p.d>0){sp=p;sp.sizes=c.trim().slice(0,120);break;}}
  if(!sp)return null;sp.name=name;
  if(sp.shape==='table'&&/Overall Shape\s*[|:\s]*Round/i.test(t))sp.shape='round';
+ if(['sofa','lsect','usect'].includes(sp.shape)){if(/Overall Shape\s*[|:\s]*U-?\s?Shaped/i.test(t))sp.shape='usect';else if(/Overall Shape\s*[|:\s]*L-?\s?Shaped/i.test(t)&&sp.shape==='sofa')sp.shape='lsect';}
+ // style words the 3D shape uses, read from the listing: a cloud sofa, corduroy or boucle, pillow-topped arms, two ottomans
+ {const top=t.slice(0,8000),sw=[];if(['sofa','lsect','usect','pit'].includes(sp.shape)){if(/\bcloud\b/i.test(full)||/cloud (couch|sofa|sectional)/i.test(top))sw.push('cloud');
+   if(/Upholstery Material\s*[|:\s]*Corduroy/i.test(t)||/corduroy/i.test(full))sw.push('corduroy');else if(/Upholstery Material\s*[|:\s]*Bou?cl[eé]/i.test(t)||/bou?cl[eé]/i.test(full))sw.push('boucle');
+   if(/Arm Style\s*[|:\s]*Pillow/i.test(t))sw.push('pillow-arms');if(sp.shape==='usect'&&/with (2|two) ottomans/i.test(full+' '+top+' '+md.slice(0,90000)))sw.push('ottomans-2');}
+  if(sw.length)sp.style=sw.join(' ');}
  const field=re=>{const m=re.exec(t);return m?t.slice(m.index+m[0].length,m.index+m[0].length+60).replace(/^[\s|:]+/,'').split(/\n|\|/)[0].trim():'';},CL='Colou?r(?:\\s*\\/\\s*Finish)?';
  const pair=field(new RegExp('(^|\\n|\\|)\\s*(?:Top\\s+)?Colou?r\\s*\\/\\s*Base Colou?r\\s*:?','i')).split('/');   // Wayfair "Colour/Base Colour: White/Gold"
  const main=colourOf(field(new RegExp('(Upholstery|Table Top|Top|Fabric|Cover|Seat)\\s+'+CL+'\\s*:?','i')))||colourOf(field(/(^|\n|\|)\s*Fabric\s*:/i))||colourOf(pair.length>1?pair[0]:'')||colourOf(field(new RegExp('(^|\\n|\\|)\\s*'+CL+'\\s*(?::|(?=[ \\t]*(\\n|\\|)))','i')))||colourOf(full),
@@ -1196,7 +1218,8 @@ async function readStoreLink(raw){const msg=$('lGetMsg'),url=safeLink(raw);
  if(!sp){msg.textContent=err?'Could not read the page from here. Try again in a minute. (On the claude.ai copy this is blocked: use irfanaafia.com/NewHome.) Or type the sizes below.':'Read the page from '+host+' but could not find the sizes. Type them below from the store page.';msg.className='small warn';return null;}
  if(WALLISH.includes(sp.shape))sp.z=mountDefault(sp);
  $('lName').value=sp.name;$('lSize').value=sp.sizes;$('lType').value=[...$('lType').options].some(o=>o.value===sp.shape)?sp.shape:'auto';$('lWall').checked=sp.z>0;listingPreview();
- const it=addPiece(sp);msg.textContent=`Added ${sp.name}: ${fmt(sp.w)} wide × ${fmt(sp.d)} deep × ${fmt(sp.h)} high in, as ${SHAPE_NAMES[sp.shape]||sp.shape}, from ${host}. Not right? Change it in its card, or Undo.`;msg.className='small ok';
+ const it=addPiece(sp),sty=styleOf(it),looks=[sty.has('cloud')&&'a cloud sofa',sty.has('corduroy')&&'corduroy',sty.has('boucle')&&'boucle',sty.has('pillow-arms')&&'pillow-topped arms',sty.has('ottomans-2')&&'2 ottomans'].filter(Boolean);
+ msg.textContent=`Added ${sp.name}: ${fmt(sp.w)} wide × ${fmt(sp.d)} deep × ${fmt(sp.h)} high in, as ${SHAPE_NAMES[sp.shape]||sp.shape}${looks.length?', built as '+looks.join(', '):''}, from ${host}. Not right? Change it in its card, or Undo.`;msg.className='small ok';
  toast('Added from '+host+'. Drag it into place.');return it;}
 $('lGet').onclick=()=>readStoreLink($('lLink').value);
 $('lLink').addEventListener('paste',()=>setTimeout(()=>{if(/^\s*https:\/\//.test($('lLink').value))readStoreLink($('lLink').value);},0));
@@ -1483,9 +1506,9 @@ T('store links: pieces keep their store page',()=>{const snap=serialize(),r={};
   r.oldLayoutsLoad=parseLayout('{"model":"x","version":1,"items":[{"name":"Sofa","shape":"sofa","w":84,"d":36,"h":33,"rot":0,"color":"#cbb89a","x":600,"y":560}]}')[0].link===undefined;
   const s=addPiece(specNamed('Sofa'));select(s.id);r.noLinkNoRow=$('eLinkRow').hidden;
   r.chip=[...document.querySelectorAll('#chips .chip')].some(b=>b.textContent==='Store picks');
-  r.picks=PICKS.length===15&&PICKS.every(p=>/^https:\/\/www\.wayfair\.ca\/[a-z-]+\/pdp\//.test(p.link)&&p.w>0&&p.d>0&&p.h>0)&&PICKS.some(p=>p.shape==='cattree')&&PICKS.some(p=>/litter/i.test(p.name));
+  r.picks=PICKS.length===16&&PICKS.every(p=>/^https:\/\/www\.wayfair\.ca\/[a-z-]+\/pdp\//.test(p.link)&&p.w>0&&p.d>0&&p.h>0)&&PICKS.some(p=>p.shape==='cattree')&&PICKS.some(p=>/litter/i.test(p.name));
  }finally{loadLayout(snap);changed();}
- return okR(r,10,'15 store picks with real Wayfair links; the Wayfair table keeps its exact size, base colour and store link; the card links to it safely; the link saves and copies; unsafe links are dropped; old layouts still load');});
+ return okR(r,10,'16 store picks with real Wayfair links; the Wayfair table keeps its exact size, base colour and store link; the card links to it safely; the link saves and copies; unsafe links are dropped; old layouts still load');});
 T('the coat closet is open, with a rod and a shelf',async()=>{const r={};
  r.noFrontIn2D=!GEO.closets.some(c=>c.a[0]===705)&&!!svg.querySelector('#gClosets .rod')&&!!svg.querySelector('#gClosets .opening');
  if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};setWalls('full');
@@ -1658,6 +1681,18 @@ T('vertical blinds: a track, vanes stacked open, spread and flat closed, blockin
   r.closedBlindsBlockTheSun=spots.length>=20&&closed<open*.85&&still<spots.length*.2;det.push(`sunny floor ${open.toFixed(0)} with the blinds open, ${closed.toFixed(0)} closed (${still} of ${spots.length} spots still in sun)`);
  }finally{T3.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));resize3D();[sunDoy,sunMin]=saved;roomLight=L0;setBlindsUI(B0,true);loadLayout(snap);changed();setView3D('orbit');applySun();show2D();}
  const o=okR(r,5,det.join('; '));if(!o.ok)o.detail+=' ('+det.join('; ')+')';return o;});
+T('a sofa that looks like its listing: the cloud couch Aafia sent',async()=>{if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};const r={},det=[];
+ const sp=specNamed('Mercer41 cloud sofa and 2 ottomans'),it=newItem(sp,0,0),g=build3DPiece(it),bx=new THREE.Box3().setFromObject(g),sz=new THREE.Vector3();bx.getSize(sz);
+ const W=it.w/12,D=it.d/12,H=it.h/12;r.exactSize=sz.x<=W+.02&&sz.z<=D+.02&&sz.y<=H+.02&&sz.x>W-.1&&sz.z>D-.1&&sz.y>H-.15;det.push(`${(sz.x*12).toFixed(1)} x ${(sz.z*12).toFixed(1)} x ${(sz.y*12).toFixed(1)} in`);
+ let rounded=0,cord=0,black=0;g.traverse(o=>{if(!o.isMesh)return;if(RBG&&o.geometry instanceof RBG)rounded++;if(o.material.map&&o.material.bumpMap)cord++;if(o.material.color.getHexString()==='1f1f1f')black++;});
+ r.roundedCushions=rounded>=15;r.corduroy=cord>=15;r.blackLegs=black>=12;det.push(`${rounded} rounded parts, ${black} legs`);
+ const pp=parts(it);r.rowAndTwoOttomans=pp.length===3&&Math.abs((pp[1][2]-pp[1][0])/IN-36.2)<.1&&Math.abs((pp[1][3]-pp[1][1])/IN-26)<.1;
+ r.styleSaves=parseLayout(JSON.stringify({items:[{...it,style:'cloud corduroy junk'}]}))[0].style==='cloud corduroy';
+ r.byNameToo=styleOf({name:"Wayfair Cloud Sectional (Aafia's ideal look)",shape:'lsect'}).has('cloud');
+ const MD="Title: Mercer41 Upholstered Modular Sectional Sofa Cloud Couch & Reviews - Wayfair Canada\n\nMarkdown Content:\n# 124\" Modular Sectional Sofa with 2 Ottomans, Oversized U-Shaped Deep Seat Couch\n\nOverall Dimensions\n\n34.6'' H X 123.6'' W X 60.6'' D\n\nOttoman\n\n20.1'' H X 36.2'' W X 26'' D\n\nOverall Shape\n\nU-Shaped\n\nArm Style\n\nPillow topped\n\nUpholstery Material\n\nCorduroy\n\nUpholstery Colour\n\nIvory\n\nLeg Colour / Finish\n\nMatte Black\n";
+ const rd=readStorePage(MD,'https://www.wayfair.ca/furniture/pdp/mercer41-x.html'),rs=rd?new Set(rd.style.split(' ')):new Set();
+ r.aPastedLinkGetsTheLook=!!rd&&rd.shape==='usect'&&rd.w===123.6&&rd.d===60.6&&rd.h===34.6&&['cloud','corduroy','pillow-arms','ottomans-2'].every(w=>rs.has(w))&&rd.color2==='#262626';det.push('from the listing: '+(rd?rd.shape+', '+rd.style:'nothing'));
+ dispose(g);const o=okR(r,8,det.join('; '));if(!o.ok)o.detail+=' ('+det.join('; ')+')';return o;});
 T('double-click the plan to stand there in 3D',async()=>{const r={},snap=serialize();
  try{S.items=[];S.sel=null;changed();const m=svg.getScreenCTM();svg.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,clientX:m.a*700+m.e,clientY:m.d*650+m.f}));
   const t0=performance.now();while(!(T3&&T3.walk&&S.view==='3d'&&!T3.anim)&&performance.now()-t0<8000){finishAnim();await new Promise(res=>setTimeout(res,50));}
@@ -1698,7 +1733,8 @@ async function runSelftest(){
 // ===== 8-10. 3D view: three.js loads only when the 3D view opens, and reads the same S.items =====
 let THREE=null,T3=null,loading3D=null;
 function dispose(o){o.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material&&!(x.material.userData&&x.material.userData.shared))x.material.dispose();});}
-async function load3D(){THREE=await import('three');const{OrbitControls}=await import('three/addons/controls/OrbitControls.js');T3=build3D(OrbitControls);return T3;}
+let RBG=null;
+async function load3D(){THREE=await import('three');const{OrbitControls}=await import('three/addons/controls/OrbitControls.js');try{RBG=(await import('three/addons/geometries/RoundedBoxGeometry.js')).RoundedBoxGeometry;}catch(e){RBG=null;}T3=build3D(OrbitControls);return T3;}
 function woodTexture(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
  for(let i=0;i<8;i++){const y=i*32;x.fillStyle=['#d8b27c','#d2a970','#dcb782','#d5ad75'][i%4];x.fillRect(0,y,256,32);x.fillStyle='#bf9661';x.fillRect(0,y+31,256,1);x.fillRect((i*97)%256,y,1,32);x.fillRect((i*97+150)%256,y,1,32);}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(.25,.25);t.colorSpace=THREE.SRGBColorSpace;return t;}
@@ -1986,6 +2022,36 @@ function build3DPiece(it){
  const cyl=(cx,cz,r0,r1,y0,y1,mat,seg)=>{const me=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,Math.max(y1-y0,.01),seg||20),mat);me.position.set(cx,(y0+y1)/2,cz);me.castShadow=me.receiveShadow=true;g.add(me);return me;};
  const back=Math.min(D*.25,10/12),arm=Math.min(W*.12,7/12),seat=Math.min(H*.55,18/12),armH=Math.min(H*.78,26/12),s=Math.min(D,38/12);
  const legs=(y1,t,mat)=>{for(const[a,b]of[[x0,z0],[x1-t,z0],[x0,z1-t],[x1-t,z1-t]])box(a,b,a+t,b+t,0,y1,mat);};
+ // ---- a "cloud" sofa, matched to its product photo (Nov 27, first piece: Aafia's Mercer41 cloud couch): a corduroy base on short black block legs,
+ // plush seat cushions, big rounded back cushions leaning back, thick pillow-topped arms, square accent pillows, and (U shape) two ottomans in front of the ends.
+ // Everything stays inside the listing's width, depth and height.
+ const st=styleOf(it);
+ if(st.has('cloud')&&['sofa','lsect','usect','pit'].includes(it.shape)){
+  const fab=fabricTex(st.has('boucle')?'boucle':'corduroy'),soft=mk(it.color,{map:fab.map,bumpMap:fab.bump,bumpScale:.6,roughness:.95}),soft2=mk(shade(it.color,.06),{map:fab.map,bumpMap:fab.bump,bumpScale:.6,roughness:.95}),legM=mk(it.color2||'#1e1e1e',{roughness:.6});
+  const fabUV=me=>{const gg=me.geometry,p=gg.attributes.position,nn=gg.attributes.normal,uv=gg.attributes.uv,ft=1/3;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),ax=Math.abs(nn.getX(i)),ay=Math.abs(nn.getY(i)),az=Math.abs(nn.getZ(i));
+   if(ay>=ax&&ay>=az)uv.setXY(i,x/ft,z/ft);else if(ax>=az)uv.setXY(i,z/ft,y/ft);else uv.setXY(i,x/ft,y/ft);}uv.needsUpdate=true;};
+  const rb=(a,b,c,d,y0,y1,mat,r,shadow)=>{const w=Math.max(c-a,.02),h=Math.max(y1-y0,.02),dp=Math.max(d-b,.02),rr=Math.min(r||.1,w/2-.001,h/2-.001,dp/2-.001);
+   const geo=RBG&&rr>.01?new RBG(w,h,dp,2,rr):new THREE.BoxGeometry(w,h,dp),me=new THREE.Mesh(geo,mat);me.position.set((a+c)/2,(y0+y1)/2,(b+d)/2);me.castShadow=shadow!==false;me.receiveShadow=true;if(mat.map)fabUV(me);g.add(me);return me;};
+  const legH=.22,baseTop=legH+.62,seatTop=Math.max(baseTop+.45,Math.min(H*.58,baseTop+1.05)),armH=Math.min(H-.25,seatTop+.42),aw=Math.min(W*.09,11/12,W/6);
+  const legs=(a,b,c,d)=>{const k=.12,t=.17;for(const[x,z]of[[a+k,b+k],[c-k-t,b+k],[a+k,d-k-t],[c-k-t,d-k-t]])rb(x,z,x+t,z+t,0,legH+.02,legM,.02,false);};
+  const seatBlock=(a,b,c,d)=>{legs(a,b,c,d);rb(a,b,c,d,legH,baseTop,soft,.1);rb(a+.02,b+.02,c-.02,d-.02,baseTop-.03,seatTop,soft2,.2);};
+  // the main row along the back, and what sits in front of it (ottomans, or the chaise and returns of an L or U)
+  const P=parts(it).map(([a,b,c,d])=>[a/U,b/U,c/U,d/U]),row=P[0],ext=P.slice(1),rz1=row[3];
+  const armL=it.shape!=='pit'&&(it.shape==='sofa'||st.has('ottomans-2')||it.shape==='lsect'),armR=it.shape!=='pit'&&(it.shape==='sofa'||st.has('ottomans-2')||(it.shape==='lsect'&&!ext.some(e=>Math.abs(e[2]-row[2])<.05)));
+  legs(row[0],row[1],row[2],rz1);rb(row[0],row[1],row[2],rz1,legH,baseTop,soft,.1);
+  const bd=Math.min(.95,(rz1-row[1])*.32),sx0=row[0]+(armL?aw:0),sx1=row[2]-(armR?aw:0),n=Math.max(1,Math.round((sx1-sx0)/2.6)),cwid=(sx1-sx0)/n;
+  rb(row[0]+(armL?aw-.05:0),row[1],row[2]-(armR?aw-.05:0),row[1]+.4,baseTop-.05,Math.min(H-.35,seatTop+.7),soft,.12);
+  for(let i=0;i<n;i++){const a=sx0+i*cwid+.02,c=a+cwid-.04;rb(a,row[1]+bd*.7,c,rz1-.02,baseTop-.03,seatTop,soft2,.22);
+   // back cushion: leans back, top stays under the listing's height and inside its back edge
+   const hc=H-seatTop+.12,ang=.13,half=bd/2*Math.cos(ang)+hc/2*Math.sin(ang),bk=rb(a,0,c,bd,0,hc,soft,.26);bk.rotation.x=-ang;bk.position.set((a+c)/2,seatTop-.12+hc/2*Math.cos(ang)-bd/2*Math.sin(ang)*.0,row[1]+half+.01);
+   const top=bk.position.y+hc/2*Math.cos(ang)+bd/2*Math.sin(ang);if(top>H-.01)bk.position.y-=top-H+.01;}
+  // accent pillows leaning on the back cushions
+  const np=Math.min(3,n);for(let i=0;i<np;i++){const cx=sx0+(i+.5)*(sx1-sx0)/np,ps=Math.min(1.35,cwid*.62),pl=rb(cx-ps/2,0,cx+ps/2,.38,0,ps,soft2,.16,false);pl.rotation.set(-.3,(i-1)*.18,0);pl.position.set(cx,Math.min(seatTop+ps*.42,H-.2-(ps/2*Math.cos(.3)+.19*Math.sin(.3))),row[1]+bd+.32);}
+  // pillow-topped arms
+  const arm=(a,c)=>{rb(a,row[1],c,rz1,legH,armH-.3,soft,.12);rb(a,row[1]+.04,c,rz1-.02,armH-.38,armH,soft2,.17);};
+  if(armL)arm(row[0],row[0]+aw);if(armR)arm(row[2]-aw,row[2]);
+  for(const e of ext)seatBlock(e[0]+.01,e[1]+.01,e[2]-.01,e[3]);
+  return g;}
  switch(it.shape){
   case'sofa':box(x0,z0,x1,z1,0,seat,m);box(x0,z0,x1,z0+back,0,H,dk);box(x0,z0,x0+arm,z1,0,armH,lt);box(x1-arm,z0,x1,z1,0,armH,lt);break;
   case'lsect':case'usect':for(const[a,b,c,d]of parts(it))box(a/U,b/U,c/U,d/U,0,seat,m);box(x0,z0,x1,z0+back,0,H,dk);if(it.shape==='lsect')box(x0,z0,x0+arm,z0+s,0,armH,lt);break;
@@ -2021,7 +2087,7 @@ function lampLights(){if(!T3)return;let n=0,lit=0;for(const it of S.items){const
  if(want&&!L){L=new THREE.PointLight(0xffc68a,LAMP_I,LAMP_RANGE,2);L.position.set(0,e.g.userData.lampY,0);L.castShadow=true;L.shadow.mapSize.set(512,512);Object.assign(L.shadow.camera,{near:.15,far:LAMP_RANGE});L.shadow.bias=-.01;L.shadow.normalBias=.09;L.shadow.radius=3;e.g.add(L);e.g.userData.light=L;}
  else if(!want&&L){e.g.remove(L);L.dispose();delete e.g.userData.light;L=null;}if(L)lit++;}T3.lamps={n,lit};}
 function sync3D(){if(!T3)return;const{map,furn}=T3,seen=new Set();T3.renderer.shadowMap.needsUpdate=true;
- for(const it of S.items){seen.add(it.id);const sig=[it.shape,it.w,it.d,it.h,it.color].join('|');let e=map.get(it.id);
+ for(const it of S.items){seen.add(it.id);const sig=[it.shape,it.w,it.d,it.h,it.color,it.color2||'',[...styleOf(it)].join(' ')].join('|');let e=map.get(it.id);
   if(!e||e.sig!==sig){if(e){furn.remove(e.g);if(e.g.userData.light)e.g.userData.light.dispose();dispose(e.g);}const g=build3DPiece(it);g.userData.id=it.id;furn.add(g);e={g,sig};map.set(it.id,e);}
   e.g.position.set(it.x/U,(it.z||0)/12,it.y/U);e.g.rotation.y=-it.rot*Math.PI/180;}
  for(const[id,e]of map)if(!seen.has(id)){furn.remove(e.g);if(e.g.userData.light)e.g.userData.light.dispose();dispose(e.g);map.delete(id);}
