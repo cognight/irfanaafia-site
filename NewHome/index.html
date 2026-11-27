@@ -1570,8 +1570,24 @@ T('shared versions with Aafia (with a stand-in for Firebase)',async()=>{const r=
   const fk2=fakeShareBackend(true);shareBackend=fk2;VERS.forEach((v,i)=>fk2.store[v]={name:'Version '+(i+1),items:[]});await shareStart();await wait(()=>SH&&!SH.first);addPiece(specNamed('Sofa'));
   await wait(()=>!SH,2000);r.notOnTheListExplains=!SH&&/isn.t on the list/.test($('toast').textContent);
   r.onlyOnTheWebsite=$('shareBtn').hidden===!SHARE_HOST;
+  const fk3=fakeShareBackend(false,true);shareBackend=fk3;VERS.forEach((v,i)=>fk3.store[v]={name:'Version '+(i+1),items:i?[]:[{id:'k1',name:'Sofa',shape:'sofa',w:84,d:36,h:33,rot:0,color:'#cbb89a',x:560,y:560},{id:'k2',name:'Rug',shape:'rug',w:96,d:60,h:0.5,rot:0,color:'#ddd3c0',x:560,y:480}]});
+  localStorage.removeItem(subKey('bay832-shared-cur'));S.items=[];changed();await shareStart();await wait(()=>SH&&!SH.first);await new Promise(res=>setTimeout(res,120));r.emptyOfflineCopyNeverOverwrites=fk3.writes()===0&&S.items.length===2&&fk3.store.v1.items.length===2;
  }finally{if(SH)await shareStop(true);shareBackend=b0;SHARE_DELAY=d0;META=JSON.parse(m0);storeKey=k0;layUI();shareUI();loadLayout(snap);changed();histReset();}
- return okR(r,10,'three shared versions are made from the layout on screen, changes save as you go, the other person’s change shows up with their name, switching and renaming work for both, your own layouts stay untouched, signing out goes back, an account not on the list is told so');});
+ return okR(r,11,'three shared versions are made from the layout on screen, changes save as you go, the other person’s change shows up with their name, switching and renaming work for both, your own layouts stay untouched, signing out goes back, an account not on the list is told so');});
+T('wall corners show in 3D: walls facing different ways are shaded differently',async()=>{if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};
+ const saved=[sunDoy,sunMin],L0=roomLight,snap=serialize(),r={},det=[];
+ try{const R=T3.renderer,gl=R.getContext(),cam=T3.camera,px=new Uint8Array(4);R.setPixelRatio(1);R.setSize(800,600,false);cam.aspect=800/600;cam.updateProjectionMatrix();
+  S.items=[];S.sel=null;changed();setWalls('full');setView3D('orbit');sunMin=0;   // midnight: no sun, so only the room's own light shades the walls
+  cam.position.set(990/U,5.3,720/U);T3.controls.target.set(1202/U,4.8,500/U);T3.controls.update();cam.updateMatrixWorld();   // standing in the primary bedroom, facing its north-east corner
+  const tg=[];T3.scene.traverse(o=>{if(o.isMesh){for(let p=o;p;p=p.parent)if(p.visible===false)return;if(o.material.colorWrite!==false&&!o.material.transparent)tg.push(o);}});
+  const at=(x,y,z,nx,nz)=>{const p=new THREE.Vector3(x/U,z,y/U),d=p.clone().sub(cam.position),h=new THREE.Raycaster(cam.position.clone(),d.clone().normalize()).intersectObjects(tg,false)[0];
+   const ok=!!h&&Math.abs(h.distance-d.length())<.35;R.render(T3.scene,cam);const v=p.clone().project(cam);gl.readPixels(Math.floor((v.x+1)/2*gl.drawingBufferWidth),Math.floor((v.y+1)/2*gl.drawingBufferHeight),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return ok?.2126*px[0]+.7152*px[1]+.0722*px[2]:null;};
+  for(const[L,key]of[[0.5,'half'],[1,'full'],[0,'dark']]){setRoomLight(L,true);applySun();
+   const north=at(1150,500+6,6.2),east=at(1202-9,580,6.2);det.push(`${key}: north wall ${north==null?'hidden':north.toFixed(0)}, east wall ${east==null?'hidden':east.toFixed(0)}`);
+   r[key]=north!=null&&east!=null&&Math.abs(north-east)>=(key==='dark'?3:10);}
+  r.fillLights=T3.fill1.isDirectionalLight&&!T3.fill1.castShadow&&T3.fill1.intensity>0;
+ }finally{T3.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));resize3D();[sunDoy,sunMin]=saved;setRoomLight(L0,true);loadLayout(snap);changed();setView3D('orbit');applySun();show2D();}
+ const o=okR(r,4,det.join('; '));if(!o.ok)o.detail+=' ('+det.join('; ')+')';return o;});
 T('double-click the plan to stand there in 3D',async()=>{const r={},snap=serialize();
  try{S.items=[];S.sel=null;changed();const m=svg.getScreenCTM();svg.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,clientX:m.a*700+m.e,clientY:m.d*650+m.f}));
   const t0=performance.now();while(!(T3&&T3.walk&&S.view==='3d'&&!T3.anim)&&performance.now()-t0<8000){finishAnim();await new Promise(res=>setTimeout(res,50));}
@@ -1773,6 +1789,9 @@ function build3D(OrbitControls){
  for(let i=0;i<3;i++){const a=rp[i],b=rp[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/(4*U)));for(let j=0;j<=n;j++){const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n;boxAt(x-1.2,z-1.2,x+1.2,z+1.2,-.06,3.5,mats.bronze);counts.balcony++;}}
  // light: sky fill plus one shadow-casting sun
  const hemi=new THREE.HemisphereLight(0xffffff,0xb8a68c,1.1),amb=new THREE.AmbientLight(0xffffff,.25);scene.add(hemi,amb);
+ // two soft lights from different sides, no shadows (Nov 27): walls facing each of the four ways get their own shade, so corners show (sky light alone lights every wall the same)
+ const fill1=new THREE.DirectionalLight(0xfff4e6,.5),fill2=new THREE.DirectionalLight(0xe8eefa,.25);fill1.position.set(.6,0,.74);fill2.position.set(-.8,0,-.5);   // level: they shade walls and the sides of furniture, never the floor
+ scene.add(fill1,fill2);
  const sun=new THREE.DirectionalLight(0xfff1dc,2.2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:200});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
  const tgt=new THREE.Object3D();tgt.position.set(21.5,0,17);scene.add(tgt,sun);sun.target=tgt;
  const placeSun=(bearing,alt)=>{const[dx,dy]=dirOfBearing(bearing),a=alt*Math.PI/180,c=Math.cos(a);sun.position.set(tgt.position.x+dx*c*80,Math.sin(a)*80,tgt.position.z+dy*c*80);};
@@ -1791,7 +1810,7 @@ function build3D(OrbitControls){
   const h=ray.intersectObjects(tg,false)[0];if(!h)return null;let x=h.point.x,z=h.point.z;if(h.point.y>.3){const d=new THREE.Vector3(ray.ray.direction.x,0,ray.ray.direction.z).normalize();x-=d.x*1.6;z-=d.z*1.6;}return[x*U,z*U];};
  addEventListener('pointerup',e=>{if(d3){d3=null;changed();return;}if(down&&S.view==='3d'){const m=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(m<4&&e.target===renderer.domElement){if(S.sel)select(null);const p=floorPick(e);if(p)walkTo(p[0],p[1]);}}});
  new ResizeObserver(()=>resize3D()).observe(host);
- return{renderer,scene,camera,controls,tall,upper,shade,furn,map:new Map(),counts,doorLeaves,mirrors,fitMeshes,sun,hemi,amb,tgt,placeSun,mats,selLine:null,looping:false};
+ return{renderer,scene,camera,controls,tall,upper,shade,furn,map:new Map(),counts,doorLeaves,mirrors,fitMeshes,sun,hemi,amb,fill1,fill2,tgt,placeSun,mats,selLine:null,looping:false};
 }
 // furniture as simple shaped pieces (feet; local x = width, z = depth with the front at +z, y up)
 function build3DPiece(it){
@@ -1984,7 +2003,9 @@ function setRoomLight(v,noSave){roomLight=Math.min(1,Math.max(0,+v||0));const r=
 $('lightR').addEventListener('input',e=>setRoomLight(+e.target.value/100));
 function light3D(s){if(!T3)return;T3.renderer.shadowMap.needsUpdate=true;const{sun,hemi,amb,scene,placeSun}=T3,a=s.alt,day=smooth(-6,8,a),k=smooth(0,25,a);
  if(a>0){placeSun(s.bearing,Math.max(a,1.5));sun.intensity=2.8*smooth(0,5,a);sun.color.setRGB(1,.7+.27*k,.45+.5*k,THREE.SRGBColorSpace);}else sun.intensity=0;
- const L=roomLight;hemi.intensity=(.07+1.0*day)*(1-L)+3.0*L;amb.intensity=(.05+.2*day)*(1-L)+.8*L;T3.mats.bulb.emissiveIntensity=.3+1.5*L;
+ const L=roomLight;hemi.intensity=(.07+.9*day)*(1-L)+2.3*L;amb.intensity=(.05+.2*day)*(1-L)+.7*L;
+ T3.fill1.intensity=.15+.95*day*(1-L)+1.4*L;T3.fill2.intensity=T3.fill1.intensity*.3;   // the corner-showing lights follow the daylight and the Lights slider
+ T3.mats.bulb.emissiveIntensity=.3+1.5*L;
  const night=[.08,.1,.15],dusk=[.93,.74,.58],sky=[.87,.91,.93],m=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t),c=a<=0?m(night,dusk,day):m(dusk,sky,k);
  scene.background.setRGB(c[0],c[1],c[2],THREE.SRGBColorSpace);}
 function stopPlay(){clearInterval(playT);playT=null;$('sPlay').textContent='▶ Play the day';}
@@ -2062,7 +2083,7 @@ async function firebaseBackend(){
  return{user:me,ready:()=>auth.authStateReady(),
   signIn:async()=>{const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await U.signInWithPopup(auth,p);return me();},
   signOut:()=>U.signOut(auth),
-  watch:(cb,err)=>F.onSnapshot(col,s=>cb(s.docs.map(d=>({id:d.id,data:d.data(),pending:d.metadata.hasPendingWrites}))),err),
+  watch:(cb,err)=>F.onSnapshot(col,{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({id:d.id,data:d.data(),pending:d.metadata.hasPendingWrites})),{fromCache:s.metadata.fromCache}),err),
   write:(id,data)=>F.setDoc(F.doc(col,id),{...data,updatedAt:F.serverTimestamp()},{merge:true})};}
 const loadShareBackend=()=>shareLoading=shareLoading||firebaseBackend().then(b=>shareBackend=b).catch(e=>{shareLoading=null;throw e;});
 const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'Someone';
@@ -2072,7 +2093,10 @@ async function shareStart(){if(SH)return;const u=shareBackend.user();if(!u)retur
  SH={user:u,docs:{},cur:'v1',timer:null,first:true,meta:JSON.parse(JSON.stringify(META)),key:storeKey};
  try{const c=localStorage.getItem(subKey('bay832-shared-cur'));if(VERS.includes(c))SH.cur=c;localStorage.setItem(subKey('bay832-shared-on'),'1');}catch(e){}
  SH.unsub=shareBackend.watch(shareSnap,shareErr);shareUI();shareNote('Opening the shared versions...');}
-function shareSnap(list){if(!SH)return;for(const d of list)SH.docs[d.id]=d.data;
+function shareSnap(list,meta){if(!SH)return;
+ // the first answer can come from this browser's own empty copy on a weak connection: never make the versions from that, wait for the server
+ if(SH.first&&!list.length&&meta&&meta.fromCache)return;
+ for(const d of list)SH.docs[d.id]=d.data;
  if(SH.first){SH.first=false;
   if(!VERS.some(v=>SH.docs[v])){const items=itemsNow();VERS.forEach((v,i)=>{SH.docs[v]={name:'Version '+(i+1),items};shareWrite(v,{name:'Version '+(i+1),items,by:SH.user.uid,byName:firstName(SH.user.name)});});toast('Shared versions made: all three start as this layout.');}
   for(const v of VERS)if(!SH.docs[v])SH.docs[v]={name:'Version '+(VERS.indexOf(v)+1),items:[]};
@@ -2104,10 +2128,10 @@ $('shareOut').onclick=()=>{$('layMenu').hidden=true;shareStop().then(()=>toast('
 if(SHARE_HOST&&!/selftest|sample/.test(location.hash)){shareUI();const go=()=>loadShareBackend().then(async()=>{await shareBackend.ready();if(localStorage.getItem(subKey('bay832-shared-on'))==='1'){if(shareBackend.user())await shareStart();else localStorage.removeItem(subKey('bay832-shared-on'));}}).catch(e=>console.warn('sign-in library',e));
  if(localStorage.getItem(subKey('bay832-shared-on'))==='1')go();else setTimeout(go,2500);}
 // stand-in for Firebase in the self-test: the same calls, kept in memory, never online
-function fakeShareBackend(deny){const store={},subs=[];let n=0;const sortKeys=o=>Array.isArray(o)?o.map(sortKeys):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,sortKeys(o[k])])):o;
- const emit=()=>{const list=Object.entries(store).map(([id,data])=>({id,data:sortKeys(JSON.parse(JSON.stringify(data))),pending:false}));for(const f of subs)setTimeout(()=>f(list),0);};
+function fakeShareBackend(deny,cacheFirst){const store={},subs=[];let n=0;const sortKeys=o=>Array.isArray(o)?o.map(sortKeys):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,sortKeys(o[k])])):o;
+ const emit=()=>{const list=Object.entries(store).map(([id,data])=>({id,data:sortKeys(JSON.parse(JSON.stringify(data))),pending:false}));for(const f of subs)setTimeout(()=>f(list,{fromCache:false}),0);};
  return{store,writes:()=>n,user:()=>({uid:'u1',name:'Irfan Imran'}),ready:async()=>{},signIn:async()=>({uid:'u1',name:'Irfan Imran'}),signOut:async()=>{},
-  watch:cb=>{subs.push(cb);emit();return()=>{subs.length=0;};},
+  watch:cb=>{subs.push(cb);if(cacheFirst)cb([],{fromCache:true});emit();return()=>{subs.length=0;};},
   write:async(id,data)=>{if(deny){const e=new Error('denied');e.code='permission-denied';throw e;}n++;store[id]={...(store[id]||{}),...JSON.parse(JSON.stringify(data))};emit();},
   remote:(id,data)=>{store[id]={...(store[id]||{}),...data};emit();}};}
 
@@ -2116,7 +2140,7 @@ layMetaLoad();ovLoad();msLoad();fitsLoad();drawPlan();msRender();buildCatalogueU
 if(location.hash.includes('sample')){baseKey='bay832-sample';META={cur:'A',list:[{id:'A',name:'Sample layout'}]};storeKey=baseKey;S.items=sampleLayout();}
 renderFurniture();updateEditor();updateFit();initSun();layUI();histReset();placeForScreen();showPane('furn',false);STARTED=true;
 if(location.hash.includes('3d'))setTimeout(()=>open3D(),30);
-window.APT={S,GEO,serialize,loadLayout,totalSqft};
+window.APT={S,GEO,serialize,loadLayout,totalSqft,t3:()=>T3,THREE:()=>THREE};   // t3 and THREE: for checking the 3D scene from outside
 if(location.hash==='#selftest')setTimeout(runSelftest,50);
 </script>
 <!-- The overlay picture is left out of the website copy. -->
