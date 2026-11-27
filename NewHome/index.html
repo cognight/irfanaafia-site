@@ -82,6 +82,9 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
 #svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 #svg .piece{cursor:grab}
 #svg .piece.sel>.body{stroke:var(--oak);stroke-width:3}
+#svg .piece.mounted>.body{stroke-dasharray:6 3}
+.chk{display:flex;gap:7px;align-items:center;font-size:var(--fs-m)}
+.chk input{width:18px;height:18px;accent-color:var(--oak);margin:0}
 #svg .piece.bad>.body{stroke:var(--clash);stroke-width:3;stroke-dasharray:7 4}
 #svg text{font-family:var(--font);pointer-events:none}
 #svg .rname{font-stretch:115%}
@@ -200,7 +203,10 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
   <div id="listBox" hidden>
    <p class="small" style="margin:0 0 8px">Type a product's name and paste its sizes from the store page.</p>
    <label class="f">Name<input type="text" id="lName" placeholder="Hogle U-shaped sectional"></label>
-   <label class="f" style="margin-top:6px">Sizes<input type="text" id="lSize" placeholder='127.6" W x 95.7" D x 33" H'></label>
+   <label class="f" style="margin-top:6px">Sizes<input type="text" id="lSize" placeholder='Paste from the store page, like 48.4" W x 2.7" D x 28.1" H'></label>
+   <label class="f" style="margin-top:6px">Type<select id="lType"><option value="auto">Guess from the name</option><option value="sofa">Sofa or loveseat</option><option value="lsect">L sectional</option><option value="usect">U sectional</option><option value="pit">Pit sectional</option><option value="bed">Bed</option><option value="table">Table</option><option value="round">Round table</option><option value="desk">Desk</option><option value="chair">Chair</option><option value="cabinet">Dresser, cabinet or TV stand</option><option value="shelf">Bookshelf</option><option value="flat">TV (on the wall)</option><option value="tv">TV on a stand</option><option value="frame">Picture or art</option><option value="mirror">Mirror</option><option value="ledge">Floating shelf</option><option value="rug">Rug</option><option value="lamp">Floor lamp</option><option value="plant">Plant</option><option value="box">Something else</option></select></label>
+   <label class="chk" style="margin-top:8px"><input type="checkbox" id="lWall"> On the wall</label>
+   <p id="lPrev" class="small" style="margin:6px 0 0"></p>
    <div class="row" style="margin-top:8px;align-items:center"><button id="lAdd" class="primary">Add piece</button><span id="lMsg" class="small"></span></div>
   </div>
   <p class="small" style="margin:12px 0 0">Tap a piece to put it in the room you are looking at, or drag it onto the plan.</p>
@@ -250,13 +256,13 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
 <main id="stage">
  <div id="plan2d"><svg id="svg" viewBox="0 0 1240 940" preserveAspectRatio="xMidYMid meet" aria-label="2D floor plan"></svg>
   <div id="zoomBar"><button id="zIn" title="Zoom in">+</button><button id="zOut" title="Zoom out">&minus;</button><button id="zFit">Fit</button></div>
-  <div id="selNone" class="hint">Tap a piece to change it. Press ? for keys and tips.</div>
+  <div id="selNone" class="hint">Tap a piece to change it. Double-tap the floor to stand there in 3D.</div>
  </div>
  <div id="view3d" hidden></div>
  <div id="ctl3d" class="bar3d" hidden>
   <div class="seg"><button data-v="orbit">Spin view</button><button data-v="top">From above</button><button data-v="entry">Entry door</button><button data-v="kitchen">Kitchen</button><button data-v="kitchenWall">Kitchen wall</button><button data-v="corner">Balcony corner</button></div>
   <div class="seg"><span class="small">Walls</span><button id="wFull" class="on">Full height</button><button id="wLow">Low</button></div>
-  <span class="small">Drag to spin, scroll or pinch to zoom, right-drag or two fingers to slide.</span>
+  <span class="small">Click the floor to stand there, then drag to look around. Scroll or pinch to zoom.</span>
  </div>
  <div id="sunBar" hidden>
   <button id="sPlay">&#9654; Play the day</button>
@@ -271,6 +277,7 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
    <label class="f">Depth<input type="number" id="eD" min="1" step="0.5"><span class="ftin" id="eDft"></span></label>
    <label class="f">Height<input type="number" id="eH" min="0.5" step="0.5"><span class="ftin" id="eHft"></span></label>
   </div>
+  <div class="row"><label class="chk"><input type="checkbox" id="eMount"> On the wall</label><label class="f" id="eZWrap" hidden>Height off the floor (in)<input type="number" id="eZ" min="0" step="0.5"></label></div>
   <div class="swatches" id="eSw"><label class="sw custom" title="Any colour"><input type="color" id="eC" aria-label="Any colour"></label></div>
   <div class="small" id="eSwName"></div>
   <div class="row">
@@ -287,6 +294,8 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
   <tr><td>Snapping</td><td>Pieces slide flush when within 4 in of a wall or another piece; hold Alt to place freely</td></tr>
   <tr><td>Distances</td><td>While you drag, gaps to the nearest wall show on each side; amber means under 30 in, too tight to walk through</td></tr>
   <tr><td>Push to wall</td><td>In the card: slides the piece back until it touches</td></tr><tr><td>Undo, redo</td><td>Cmd+Z, Shift+Cmd+Z (Ctrl on Windows)</td></tr>
+  <tr><td>Look from a spot</td><td>Double-click or double-tap the floor on the plan, or click the floor in 3D; drag to look around; arrow keys walk and turn</td></tr>
+  <tr><td>On the wall</td><td>TVs, frames, art, mirrors and shelves: tick "On the wall" in the card and set the height</td></tr>
   <tr><td>Remove</td><td>Delete or Backspace</td></tr><tr><td>Deselect</td><td>Escape, or tap empty floor</td></tr><tr><td>Zoom</td><td>Scroll, pinch with two fingers, or + and &minus;</td></tr></table>
  </div>
  <div id="roomsBox" class="modal" hidden></div>
@@ -311,7 +320,7 @@ const GEO={
   Wl([806,136],[806,316],.6,'ext'),Wl([806,316],[1202,316],.6,'ext'),Wl([1202,316],[1202,800],.6,'ext'),
   Wl([858,338],[1186,338],1.1,'ext'),Wl([788,146],[788,320],.7,'ext')   // thick walls on the builder's plan (Nov 27): ensuite north wall, coat and laundry back wall
  ],
- closets:[{a:[378,72],b:[378,265],mirror:1},{a:[920,500],b:[920,700],mirror:1},{a:[705,136],b:[705,248]},{a:[705,248],b:[705,330],open:1}],   // open: the laundry's sliding doors pushed aside (photo 15)
+ closets:[{a:[378,72],b:[378,265],mirror:1},{a:[920,500],b:[920,700],mirror:1},{a:[705,136],b:[705,248]}],   // the laundry is an open alcove with no door (Irfan, Nov 27)
  shaft:R(372,265,456,330),
  columns:[[293,480],[440,747]], colR:28,
  balcony:{x0:282,y0:808,x1:1196,y1:912},
@@ -371,7 +380,7 @@ function dirOfBearing(b){const t=(b-faceBearing())*Math.PI/180;return[-Math.sin(
 function bearingOfDir(vx,vy){return((faceBearing()+Math.atan2(-vx,vy)*180/Math.PI)%360+360)%360;}
 
 // Furniture catalogue: [name, shape, width, depth, height] in inches
-const COL={sofa:'#cbb89a',lsect:'#cbb89a',usect:'#cbb89a',pit:'#cbb89a',bed:'#e6e0d4',table:'#9a7b58',round:'#9a7b58',desk:'#a58a6a',chair:'#7d7468',stool:'#7d7468',ottoman:'#bfae94',cabinet:'#b39a7b',shelf:'#b39a7b',mirror:'#cfd8dc',tv:'#6f655b',rug:'#cfc4b1',lamp:'#ddd5c6',plant:'#6f8f5a',cattree:'#c8b79c',box:'#c2b8a8'};
+const COL={sofa:'#cbb89a',lsect:'#cbb89a',usect:'#cbb89a',pit:'#cbb89a',bed:'#e6e0d4',table:'#9a7b58',round:'#9a7b58',desk:'#a58a6a',chair:'#7d7468',stool:'#7d7468',ottoman:'#bfae94',cabinet:'#b39a7b',shelf:'#b39a7b',mirror:'#cfd8dc',tv:'#6f655b',rug:'#cfc4b1',lamp:'#ddd5c6',plant:'#6f8f5a',cattree:'#c8b79c',box:'#c2b8a8',flat:'#1d1f21',frame:'#c6955a',ledge:'#c6955a'};
 const SHAPES=Object.keys(COL);
 const CAT=[
  ['Living',[['Sofa','sofa',84,36,33],['Loveseat','sofa',60,36,33],['L sectional','lsect',110,65,33],['U or pit sectional','usect',128,96,33],['Armchair','sofa',34,34,32],['Ottoman','ottoman',30,30,17],['Coffee table','table',44,22,17],['Side table','table',20,20,22],['TV stand with 55 in TV','tv',60,16,22],['Rug 60 x 96','rug',60,96,0.5],['Rug 96 x 120','rug',96,120,0.5],['Floor lamp','lamp',14,14,60],['Plant','plant',20,20,48]]],
@@ -379,8 +388,9 @@ const CAT=[
  ['Bedroom',[['Nightstand','cabinet',20,16,24],['Dresser','cabinet',60,20,32],['Wardrobe','cabinet',39,23,79],['Floor mirror','mirror',20,2,65]]],
  ['Work',[['Desk','desk',48,24,30],['Office chair','chair',24,24,36],['Bookshelf','shelf',31,11,79]]],
  ['Kitchen and dining',[['Movable island','cabinet',48,24,36],['Bar stool','stool',16,16,30],['Dining table (4 seats)','table',48,30,30],['Dining table (6 seats)','table',72,36,30],['Round table','round',42,42,30],['Dining chair','chair',18,20,34],['Bar cart','shelf',30,16,32]]],
+ ['On the wall',[['TV on the wall, 55 in','flat',48.4,2.4,28,28],['TV on the wall, 65 in','flat',57,2.4,33,25.5],['Picture frame 16 x 20','frame',16,1,20,47],['Picture frame 24 x 36','frame',24,1.2,36,39],['Large art 40 x 30','frame',40,1.5,30,42],['Wall mirror 24 x 36','mirror',24,1,36,39],['Floating shelf 36 in','ledge',36,8,2,48]]],
  ['Other',[['Shoe rack','shelf',30,12,20],['Storage shelf','shelf',36,16,72],['Cat tree','cattree',24,24,60],['Plain box','box',24,24,24]]]
-].map(([group,list])=>({group,items:list.map(([name,shape,w,d,h])=>({name,shape,w,d,h,color:COL[shape]}))}));
+].map(([group,list])=>({group,items:list.map(([name,shape,w,d,h,z])=>({name,shape,w,d,h,color:COL[shape],...(z?{z}:{})}))}));
 const BEIGE='#cbb89a';
 const SOFAS=[['Wrought Studio Hogle U-shaped','usect',127.6,95.7,33],['Wrought Studio 9-piece pit','pit',127.6,95.7,33],['Mercer41 Dona 9-piece','pit',114.9,89,33],['Wade Logan Andreco','lsect',144,72,33],['Mercer41 Cloud 158','sofa',157.5,60.6,33,'#eee7d8'],['Latitude Run Aldcroft','lsect',155.7,75.5,33],['Wade Logan Aristedes','usect',160,124,33,'#ebe1cc'],['Latitude Run Nyerere','lsect',123,64,33],['Costco Thomasville Lowell','lsect',118,118,33],['Costco Thomasville Tisdale','lsect',142.5,71.2,33],["Wayfair Cloud Sectional (Aafia's ideal look)",'lsect',95,59.4,32.7,'#7f915f'],['Latitude Run 6-seat cloud corner','lsect',135.5,109.5,23.5]]
  .map(([name,shape,w,d,h,color])=>({name,shape,w,d,h,color:color||BEIGE}));
@@ -392,31 +402,50 @@ const KEY='bay832-layout-v1';let storeKey=KEY,baseKey=KEY;   // storeKey: the la
 const uid=()=>'p'+Math.random().toString(36).slice(2,9);
 const num=(v,d)=>{const n=parseFloat(v);return isFinite(n)?n:d;};
 const getItem=id=>S.items.find(i=>i.id===id);
-function newItem(spec,x,y){return{id:uid(),name:spec.name,shape:SHAPES.includes(spec.shape)?spec.shape:'box',w:+spec.w,d:+spec.d,h:+spec.h,rot:0,color:spec.color||COL[spec.shape]||'#c2b8a8',x,y};}
+function newItem(spec,x,y){return{id:uid(),name:spec.name,shape:SHAPES.includes(spec.shape)?spec.shape:'box',w:+spec.w,d:+spec.d,h:+spec.h,rot:0,color:spec.color||COL[spec.shape]||'#c2b8a8',x,y,...(spec.z>0?{z:+spec.z}:{})};}
 function moveItem(id,x,y){const it=getItem(id);if(it){it.x=x;it.y=y;}return it;}
 function rotateItem(id,deg,abs){const it=getItem(id);if(it)it.rot=Math.round((((abs?deg:it.rot+deg)%360)+360)%360*10)/10;return it;}
 function resizeItem(id,w,d,h){const it=getItem(id);if(!it)return;if(w>0)it.w=w;if(d>0)it.d=d;if(h>0)it.h=h;return it;}
 function dupItem(id){const it=getItem(id);if(!it)return null;const c={...it,id:uid(),x:it.x+24,y:it.y+24};S.items.push(c);return c;}
 function delItem(id){S.items=S.items.filter(i=>i.id!==id);if(S.sel===id)S.sel=null;}
-function serialize(){return JSON.stringify({model:'Our new home',version:1,units:'x and y in plan units (28.8 = 1 ft), sizes in inches',items:S.items.map(({id,name,shape,w,d,h,rot,color,x,y})=>({id,name,shape,w,d,h,rot,color,x:Math.round(x*10)/10,y:Math.round(y*10)/10}))});}
+function serialize(){return JSON.stringify({model:'Our new home',version:1,units:'x and y in plan units (28.8 = 1 ft), sizes in inches',items:S.items.map(({id,name,shape,w,d,h,rot,color,x,y,z})=>({id,name,shape,w,d,h,rot,color,x:Math.round(x*10)/10,y:Math.round(y*10)/10,...(z>0?{z:Math.round(z*10)/10}:{})}))});}
 function parseLayout(txt){const o=JSON.parse(txt);const arr=Array.isArray(o)?o:o&&o.items;if(!Array.isArray(arr))throw new Error('no furniture list found in that text');
- return arr.map(i=>({id:String(i.id||uid()),name:String(i.name||'Piece').slice(0,80),shape:SHAPES.includes(i.shape)?i.shape:'box',w:Math.max(1,num(i.w,24)),d:Math.max(1,num(i.d,24)),h:Math.max(.5,num(i.h,24)),rot:num(i.rot,0),color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:'#c2b8a8',x:num(i.x,600),y:num(i.y,560)}));}
+ return arr.map(i=>({id:String(i.id||uid()),name:String(i.name||'Piece').slice(0,80),shape:SHAPES.includes(i.shape)?i.shape:'box',w:Math.max(1,num(i.w,24)),d:Math.max(1,num(i.d,24)),h:Math.max(.5,num(i.h,24)),rot:num(i.rot,0),color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:'#c2b8a8',x:num(i.x,600),y:num(i.y,560),...(num(i.z,0)>0?{z:Math.min(108,num(i.z,0))}:{})}));}
 function loadLayout(txt){S.items=parseLayout(txt);S.sel=null;}
 function save(){try{localStorage.setItem(storeKey,serialize());return true;}catch(e){return false;}}
 function restore(){try{const t=localStorage.getItem(storeKey);if(t){loadLayout(t);return true;}}catch(e){}return false;}
 // "Add from a listing": name plus sizes like 127.6" W x 95.7" D
-function guessShape(n){n=n.toLowerCase();if(/\bpit\b/.test(n))return'pit';if(/u[- ]?shape/.test(n))return'usect';if(/section|corner|chaise/.test(n))return'lsect';if(/sofa|couch|loveseat|settee/.test(n))return'sofa';if(/bed\b/.test(n))return'bed';if(/rug/.test(n))return'rug';if(/round/.test(n))return'round';if(/table/.test(n))return'table';if(/desk/.test(n))return'desk';if(/chair/.test(n))return'chair';if(/shel|bookcase/.test(n))return'shelf';if(/dresser|cabinet|wardrobe|nightstand|console/.test(n))return'cabinet';return'box';}
-function parseListing(sizeText,nameText){
- const t=String(sizeText||'').replace(/[″”“]/g,'"').replace(/×/g,' x ');
- const re=/(\d+(?:\.\d+)?)\s*(?:"|''|in(?:ches)?\b\.?)?\s*\(?\s*(width|wide|w|depth|deep|d|length|long|l|height|high|tall|h)?\b/gi;
- let m,lab={},first=-1;
- while((m=re.exec(t))){if(m[2]){const k={w:'w',l:'w',d:'d',h:'h',t:'h'}[m[2][0].toLowerCase()];if(k&&lab[k]==null){lab[k]=parseFloat(m[1]);if(first<0)first=m.index;}}if(m[0]==='')re.lastIndex++;}
+function guessShape(n){n=String(n||'').toLowerCase();
+ if(/\b(tv|television|oled|qled|smart tv|monitor)\b/.test(n)&&!/\b(stand|console|cabinet|unit|table|mount)\b/.test(n))return'flat';
+ if(/\b(frame|framed|poster|print|canvas|artwork|wall art|painting|photo)\b/.test(n))return'frame';
+ if(/\bmirror\b/.test(n))return'mirror';if(/floating shelf|wall shelf|\bledge\b/.test(n))return'ledge';
+ if(/\bpit\b/.test(n))return'pit';if(/u[- ]?shape/.test(n))return'usect';if(/section|corner|chaise/.test(n))return'lsect';if(/sofa|couch|loveseat|settee/.test(n))return'sofa';
+ if(/bed\b/.test(n))return'bed';if(/rug/.test(n))return'rug';if(/\b(tv stand|media console|tv console|tv unit|credenza|sideboard)\b/.test(n))return'cabinet';if(/round/.test(n))return'round';
+ if(/table/.test(n))return'table';if(/desk/.test(n))return'desk';if(/stool/.test(n))return'stool';if(/ottoman|pouf/.test(n))return'ottoman';if(/chair/.test(n))return'chair';
+ if(/shel|bookcase/.test(n))return'shelf';if(/dresser|cabinet|wardrobe|nightstand|console|chest/.test(n))return'cabinet';if(/lamp/.test(n))return'lamp';if(/plant/.test(n))return'plant';return'box';}
+// Flat things (TVs, frames, mirrors, shelves) are listed as width × height × depth; their thickness when a store leaves it out
+const FLAT={flat:2.4,frame:1,mirror:1,ledge:8};
+// Reads sizes as stores write them: 127.6" W x 95.7" D, Width: 48.4 in, 48.4 x 28.1 x 2.7 inches, 61 cm W, or just "55 inch TV". type overrides the guess.
+function parseListing(sizeText,nameText,type){
+ const raw=String(sizeText||''),t=raw.replace(/[″”“]/g,'"').replace(/[’′]{2}|''/g,'"').replace(/×/g,' x ').replace(/(\d),(\d{3}\b)/g,'$1$2').replace(/(\d),(\d)/g,'$1.$2');
+ const cv=(v,u)=>{v=parseFloat(v);return/^cm/i.test(u||'')?v/2.54:/^mm/i.test(u||'')?v/25.4:v;},lab={};let m,first=-1,fromX=false;
+ const re=/(\d+(?:\.\d+)?)\s*(cm|mm|"|in(?:ches|ch)?\b\.?)?\s*\(?\s*(width|wide|w|depth|deep|d|length|long|l|height|high|tall|h)?\b/gi;
+ while((m=re.exec(t))){if(m[3]){const k={w:'w',l:'w',d:'d',h:'h',t:'h'}[m[3][0].toLowerCase()];if(k&&lab[k]==null){lab[k]=cv(m[1],m[2]);if(first<0)first=m.index;}}if(m[0]==='')re.lastIndex++;}
+ const re2=/\b(width|depth|height|length)\b[^0-9\n]{0,40}?(\d+(?:\.\d+)?)\s*(cm|mm|"|in(?:ches|ch)?\b)?/gi;
+ while((m=re2.exec(t))){const k={w:'w',l:'w',d:'d',h:'h'}[m[1][0].toLowerCase()];if(lab[k]==null){lab[k]=cv(m[2],m[3]);if(first<0)first=m.index;}}
  let w=lab.w,d=lab.d,h=lab.h;
- if(w==null||d==null){const x=/(\d+(?:\.\d+)?)\s*(?:"|in\.?)?\s*x\s*(\d+(?:\.\d+)?)(?:\s*(?:"|in\.?)?\s*x\s*(\d+(?:\.\d+)?))?/i.exec(t);
-  if(x){w=parseFloat(x[1]);d=parseFloat(x[2]);if(x[3])h=parseFloat(x[3]);first=x.index;}}
+ if(w==null||d==null){const x=/(\d+(?:\.\d+)?)\s*(cm|mm|"|in\.?)?\s*x\s*(\d+(?:\.\d+)?)\s*(cm|mm|"|in\.?)?(?:\s*x\s*(\d+(?:\.\d+)?)\s*(cm|mm|"|in\.?)?)?/i.exec(t);
+  if(x){const u=x[6]||x[4]||x[2]||(/\d\s*cm\b/i.test(t)?'cm':'');w=cv(x[1],x[2]||u);d=cv(x[3],x[4]||u);if(x[5])h=cv(x[5],x[6]||u);first=x.index;fromX=true;}}
+ const name=String(nameText||'').trim()||t.slice(0,Math.max(0,first)).replace(/[\s,:;\-–]+$/,'').trim()||'Listing piece';
+ const shape=type&&type!=='auto'&&SHAPES.includes(type)?type:guessShape(name);
+ if(FLAT[shape]!=null){
+  if(!(w>0)){const dg=/(\d{2,3})\s*(?:"|-?\s*inch|in\b)/i.exec(name+' '+t);if(dg&&shape==='flat'){const D=+dg[1];w=D*.8716;h=D*.4903;d=FLAT.flat;}}
+  else if(fromX&&d>8&&!(h>8)){const hh=d;d=h>0?h:FLAT[shape];h=hh;}
+  else if(h==null&&d>8){h=d;d=FLAT[shape];}
+  if(w>0&&!(d>0))d=FLAT[shape];}
  if(!(w>0&&d>0))return null;
- let name=String(nameText||'').trim()||t.slice(0,Math.max(0,first)).replace(/[\s,:;\-–]+$/,'').trim()||'Listing piece';
- return{name,shape:guessShape(name),w,d,h:h>0?h:33,color:guessShape(name)==='box'?COL.box:BEIGE};
+ const r1=v=>Math.round(v*10)/10;
+ return{name,shape,w:r1(w),d:r1(d),h:r1(h>0?h:(FLAT[shape]!=null?24:33)),color:['sofa','lsect','usect','pit'].includes(shape)?BEIGE:COL[shape]||COL.box};
 }
 // Footprint: local rectangles (plan units, centred on the piece) used by the fit check and 3D seats
 function parts(it){const W=it.w*IN,D=it.d*IN,x0=-W/2,y0=-D/2,x1=W/2,y1=D/2,s=Math.min(D,38*IN),cw=Math.min(W/2,38*IN);
@@ -429,7 +458,7 @@ let OBST=null;
 function buildObstacles(){const o=[];for(const w of GEO.walls)o.push({name:'a wall',poly:segPoly(w.a,w.b,w.t,true)});for(const g of GEO.glass)o.push({name:'the glass wall',poly:segPoly(g.a,g.b,.3,true)});
  for(const c of GEO.closets)o.push({name:'a closet front',poly:segPoly(c.a,c.b,.15,false)});o.push({name:'the shaft',poly:GEO.shaft});const K=GEO.kitchen;o.push({name:'the kitchen',poly:R(K.x0,K.fridge[0],K.x1,K.base[1])});
  for(const[cx,cy]of GEO.columns)o.push({name:'a column',c:[cx,cy],r:GEO.colR});return o;}
-function fitOf(it){OBST=OBST||buildObstacles();const polys=footPolys(it,1.2),hits=[];
+function fitOf(it){if(it.z>0){const a=it.rot*Math.PI/180,t={...it,x:it.x-Math.sin(a)*3,y:it.y+Math.cos(a)*3};return gaps(t,4.4).find(g=>g.n[1]===-1)?[]:['NOWALL'];}OBST=OBST||buildObstacles();const polys=footPolys(it,1.2),hits=[];
  for(const o of OBST){if(hits.includes(o.name))continue;for(const P of polys){if(o.poly?satOverlap(P,o.poly):polyCircle(P,o.c[0],o.c[1],o.r)){hits.push(o.name);break;}}}return hits;}
 const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const fmt=n=>String(Math.round(n*10)/10);
@@ -542,8 +571,8 @@ function drawPlan(){
  txt(x0+14,y0+146,'Finishes',{'font-size':12,'font-weight':600,fill:INK,'text-anchor':'start'},gT);
  [['url(#pWood)','Oak floor'],['url(#pCarpet)','Carpet'],['url(#pTile)','Tile'],['url(#pGranite)','Granite counter'],[INK,'Bronze frames, walls'],[GLASSC,'Glass'],['#fff','White walls']].forEach(([fl,n],i)=>{
   const x=x0+14+(i%2)*168,y=y0+156+Math.floor(i/2)*24;el('rect',{x,y,width:22,height:14,fill:fl,stroke:'#b9bebd','stroke-width':.8},gT);txt(x+30,y+11,n,{'font-size':11.5,fill:INK,'text-anchor':'start'},gT);});
- el('g',{id:'gOver'},svg);el('g',{id:'gNorth'},svg);el('g',{id:'gSun'},svg);el('g',{id:'gFurn',filter:'url(#fShadow)'},svg);el('g',{id:'gLab2'},svg);el('g',{id:'gMeas'},svg);el('g',{id:'gUI'},svg);
- drawNorth();drawFittings();drawOverlay();drawMeas();
+ el('g',{id:'gOver'},svg);el('g',{id:'gNorth'},svg);el('g',{id:'gSun'},svg);el('g',{id:'gFurn',filter:'url(#fShadow)'},svg);el('g',{id:'gLab2'},svg);el('g',{id:'gWalk'},svg);el('g',{id:'gMeas'},svg);el('g',{id:'gUI'},svg);
+ drawNorth();drawFittings();drawOverlay();drawMeas();drawWalkMarker();
 }
 function drawNorth(){const g=$('gNorth');if(!g)return;g.textContent='';const cx=1194,cy=PLAN_COMPACT?60:72,r=PLAN_COMPACT?40:19,[dx,dy]=dirOfBearing(0),px=-dy,py=dx;
  el('circle',{cx,cy,r,fill:'#fff',stroke:INK,'stroke-width':.9},g);
@@ -553,7 +582,7 @@ function drawNorth(){const g=$('gNorth');if(!g)return;g.textContent='';const cx=
  if(!PLAN_COMPACT)txt(cx,cy+r+21,'North, estimated',{'font-size':9.5,fill:FINE},g);}
 // room names move to the nearest clear floor in their room when furniture covers them (rugs do not count); if none fits, they try smaller sizes
 function nameBox(t){const b=t.getBBox(),k=+(t.dataset.k||1),x=+t.getAttribute('x'),y=+t.getAttribute('y'),f=(px,py)=>[x+(px-x)*k,y+(py-y)*k];return[f(b.x,b.y),f(b.x+b.width,b.y),f(b.x+b.width,b.y+b.height),f(b.x,b.y+b.height)];}
-function placeRoomNames(){const g=$('gNames');if(!g)return;const fp=S.items.filter(i=>i.shape!=='rug').flatMap(it=>footPolys(it,0));
+function placeRoomNames(){const g=$('gNames');if(!g)return;const fp=S.items.filter(i=>i.shape!=='rug'&&!(i.z>0)).flatMap(it=>footPolys(it,0));
  for(const t of g.querySelectorAll('text[data-room]')){const r=GEO.rooms.find(x=>x.id===t.dataset.room);if(!r)continue;const bx=+t.dataset.cx,by=+t.dataset.cy;
   const put=(x,y,k)=>{t.setAttribute('x',x.toFixed(1));t.setAttribute('y',y.toFixed(1));for(const s of t.querySelectorAll('tspan'))s.setAttribute('x',x.toFixed(1));t.dataset.k=k;
    if(k===1)t.removeAttribute('transform');else t.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k}) translate(${(-x).toFixed(1)} ${(-y).toFixed(1)})`);};
@@ -593,16 +622,19 @@ function pieceShapes(g,it){
   case'lamp':{const rr=Math.min(W,D)/2;circ(0,0,rr,c,{class:'body','stroke-width':1.5});circ(0,0,rr*.3,dk);break;}
   case'plant':{const rr=Math.min(W,D)/2;circ(0,0,rr,c,{class:'body','stroke-width':1.5});for(let i=0;i<5;i++){const a=i*Math.PI*2/5;circ(Math.cos(a)*rr*.45,Math.sin(a)*rr*.45,rr*.35,lt);}break;}
   case'cattree':{body();circ(x0+W*.3,y0+D*.3,Math.min(W,D)*.18,lt);circ(x1-W*.3,y1-D*.3,Math.min(W,D)*.18,lt);break;}
+  case'flat':{body({fill:'#1d1f21'});r(x0+W*.03,y0+D*.25,W*.94,D*.5,'#4a5258',{'stroke-width':.5});break;}
+  case'frame':{body();r(x0+W*.08,y0+D*.2,W*.84,D*.6,'#f4f1ea',{'stroke-width':.5});break;}
+  case'ledge':{body();break;}
   default:{body();ln(x0,y0,x1,y1);ln(x1,y0,x0,y1);}
  }
  return g;
 }
 function drawPiece2D(it,parent){const g=el('g',{class:'piece','data-id':it.id,transform:`translate(${it.x.toFixed(1)} ${it.y.toFixed(1)}) rotate(${it.rot})`},parent);pieceShapes(g,it);return g;}
-function label2D(it,g){const fs=Math.max(8,Math.min(13,Math.min(it.w,it.d)*IN/5));const t=el('text',{x:it.x,y:it.y,'text-anchor':'middle','font-size':fs,class:'plab'},g);
- const a=el('tspan',{x:it.x,dy:-fs*.15,'font-weight':600},t);a.textContent=it.name.length>34?it.name.slice(0,32)+'…':it.name;const b=el('tspan',{x:it.x,dy:fs*1.15},t);b.textContent=`${fmt(it.w)} × ${fmt(it.d)} in`;}
+function label2D(it,g){const fs=Math.max(8,Math.min(13,Math.min(it.w,it.d)*IN/5)),off=it.z>0?it.d*IN/2+16:0,lx=it.x-Math.sin(it.rot*Math.PI/180)*off,ly=it.y+Math.cos(it.rot*Math.PI/180)*off;const t=el('text',{x:lx,y:ly,'text-anchor':'middle','font-size':fs,class:'plab'},g);
+ const a=el('tspan',{x:lx,dy:-fs*.15,'font-weight':600},t);a.textContent=it.name.length>34?it.name.slice(0,32)+'…':it.name;const b=el('tspan',{x:lx,dy:fs*1.15},t);b.textContent=it.z>0?`${fmt(it.w)} × ${fmt(it.h)} in, ${fmt(it.z)} in up`:`${fmt(it.w)} × ${fmt(it.d)} in`;}
 function renderFurniture(){
  const gF=$('gFurn'),gL=$('gLab2'),gU=$('gUI');if(!gF)return;gF.textContent='';gL.textContent='';gU.textContent='';
- for(const it of S.items){const g=drawPiece2D(it,gF);if(fitOf(it).length)g.classList.add('bad');if(it.id===S.sel)g.classList.add('sel');label2D(it,gL);}
+ for(const it of[...S.items.filter(i=>!(i.z>0)),...S.items.filter(i=>i.z>0)]){const g=drawPiece2D(it,gF);if(it.z>0)g.classList.add('mounted');if(fitOf(it).length)g.classList.add('bad');if(it.id===S.sel)g.classList.add('sel');label2D(it,gL);}
  const s=getItem(S.sel);
  if(s){const m=svg.getScreenCTM(),k=m&&m.a?1/m.a:1,D=s.d*IN,[ex,ey]=toWorld(s,0,-D/2),[hx,hy]=toWorld(s,0,-D/2-Math.max(26,30*k));
   const coarse=matchMedia('(pointer:coarse)').matches,W=s.w*IN;el('line',{x1:ex,y1:ey,x2:hx,y2:hy,stroke:'#c6955a','stroke-width':2*k},gU);el('circle',{cx:hx,cy:hy,r:Math.max(9,12*k),fill:'#c6955a',stroke:'#fff','stroke-width':2*k,'pointer-events':'none'},gU);el('circle',{cx:hx,cy:hy,r:Math.max(11,(coarse?22:13)*k),fill:'transparent','data-rot':1,style:'cursor:grab'},gU);
@@ -614,12 +646,12 @@ function renderFurniture(){
 function select(id){S.sel=id&&getItem(id)?id:null;renderFurniture();updateEditor();fire('select');}
 function changed(){renderFurniture();updateEditor();updateFit();noteSave(save());histPush();savedNote();fire('change');}
 let addN=0;
-function addPiece(spec,at){const it=newItem(spec,0,0);addN++;if(at){it.x=at[0];it.y=at[1];}else{const[cx,cy]=viewCentre();[it.x,it.y]=freeSpot(it,cx,cy);}S.items.push(it);S.sel=it.id;changed();fire('select');return it;}
+function addPiece(spec,at){const it=newItem(spec,0,0);addN++;if(at){it.x=at[0];it.y=at[1];}else{const[cx,cy]=viewCentre();[it.x,it.y]=freeSpot(it,cx,cy);}if(it.z>0){faceNearestWall(it);pushToWall(it);}S.items.push(it);S.sel=it.id;changed();fire('select');return it;}
 function updateEditor(){const it=getItem(S.sel);$('selNone').hidden=!!it;$('selEdit').hidden=!it;if(!it)return;const a=document.activeElement;
  const set=(id,v)=>{if(a!==$(id))$(id).value=v;};set('eName',it.name);set('eW',fmt(it.w));set('eD',fmt(it.d));set('eH',fmt(it.h));set('eC',it.color);set('eRot',fmt(it.rot));
- const iss=fitOf(it);$('eWarn').textContent=iss.length?'Overlaps '+andList(iss)+'.':'';editorExtras(it);}
+ const iss=fitOf(it);$('eWarn').textContent=iss.length?(iss[0]==='NOWALL'?'Not against a wall. Use Push to wall.':'Overlaps '+andList(iss)+'.'):'';editorExtras(it);mountExtras(it);}
 function updateFit(){const box=$('fitBox');if(!S.items.length){box.innerHTML='No furniture yet.';return;}const bad=S.items.map(it=>[it,fitOf(it)]).filter(x=>x[1].length);
- box.innerHTML=bad.length?bad.map(([it,h])=>`<span class="warn">${esc(it.name)} overlaps ${andList(h)}.</span>`).join(''):'<span class="ok">Everything fits. No piece overlaps a wall, column or the kitchen.</span>';}
+ box.innerHTML=bad.length?bad.map(([it,h])=>`<span class="warn">${esc(it.name)} ${h[0]==='NOWALL'?'is not against a wall. Use Push to wall.':'overlaps '+andList(h)+'.'}</span>`).join(''):'<span class="ok">Everything fits. No piece overlaps a wall, column or the kitchen.</span>';}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function svgPt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const m=svg.getScreenCTM();return m?p.matrixTransform(m.inverse()):p;}
 let drag=null;
@@ -630,7 +662,7 @@ svg.addEventListener('pointerdown',e=>{
  if(e.target.closest('[data-rot]')&&getItem(S.sel)){drag={mode:'rot',id:S.sel};cap();e.preventDefault();return;}
  const g=e.target.closest('.piece');
  if(g){const id=g.dataset.id;select(id);const it=getItem(id),p=svgPt(e);drag={mode:'move',id,dx:it.x-p.x,dy:it.y-p.y};cap();e.preventDefault();return;}
- drag={mode:'pan',sx:e.clientX,sy:e.clientY,vx:VB.x,vy:VB.y,moved:false};cap();
+ drag={mode:'pan',sx:e.clientX,sy:e.clientY,vx:VB.x,vy:VB.y,moved:false,pt:e.pointerType};cap();
 });
 svg.addEventListener('pointermove',e=>{
  if(!drag||pinch)return;
@@ -643,13 +675,13 @@ svg.addEventListener('pointermove',e=>{
  else{let a=Math.atan2(p.y-it.y,p.x-it.x)*180/Math.PI+90;if(!e.altKey)a=Math.round(a/15)*15;rotateItem(it.id,a,true);}
  renderFurniture();updateEditor();fire('move',it);
 });
-const endDrag=()=>{if(!drag)return;const d=drag;drag=null;if(d.mode==='pan'){if(!d.moved)select(null);return;}changed();};
+const endDrag=()=>{if(!drag)return;const d=drag;drag=null;if(d.mode==='pan'){if(!d.moved){select(null);tapCheck(d);}return;}changed();};
 svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
 // zoom and pan for the plan (wheel, buttons)
 let VB={x:0,y:0,w:1240,h:940};
 function setVB(){svg.setAttribute('viewBox',`${VB.x.toFixed(1)} ${VB.y.toFixed(1)} ${VB.w.toFixed(1)} ${VB.h.toFixed(1)}`);placeInspector();}
-function zoomAt(f,cx,cy){const nw=Math.min(1240,Math.max(180,VB.w*f)),k=nw/VB.w;if(nw>=1240){VB={x:0,y:0,w:1240,h:940};}else{VB.x=cx-(cx-VB.x)*k;VB.y=cy-(cy-VB.y)*k;VB.w=nw;VB.h*=k;}setVB();renderFurniture();}
-svg.addEventListener('wheel',e=>{e.preventDefault();const p=svgPt(e);zoomAt(e.deltaY>0?1.12:1/1.12,p.x,p.y);},{passive:false});
+function zoomAt(f,cx,cy){const nw=Math.min(1240,Math.max(110,VB.w*f)),k=nw/VB.w;if(nw>=1240){VB={x:0,y:0,w:1240,h:940};}else{VB.x=cx-(cx-VB.x)*k;VB.y=cy-(cy-VB.y)*k;VB.w=nw;VB.h*=k;}setVB();renderFurniture();}
+svg.addEventListener('wheel',e=>{e.preventDefault();const p=svgPt(e),dy=Math.max(-240,Math.min(240,e.deltaMode===1?e.deltaY*33:e.deltaY));zoomAt(Math.exp(dy*(e.ctrlKey?.012:.0025)),p.x,p.y);},{passive:false});
 $('zIn').onclick=()=>zoomAt(1/1.35,VB.x+VB.w/2,VB.y+VB.h/2);$('zOut').onclick=()=>zoomAt(1.35,VB.x+VB.w/2,VB.y+VB.h/2);$('zFit').onclick=()=>zoomAt(99,0,0);
 // editor inputs
 $('eName').addEventListener('input',e=>{const it=getItem(S.sel);if(it){it.name=e.target.value||'Piece';changed();}});
@@ -673,9 +705,9 @@ function specBtn(spec){const b=document.createElement('button');b.type='button';
 function buildCatalogueUI(){const box=$('catBox');box.textContent='';
  for(const g of CAT){const d=document.createElement('div');d.className='sten grp';d.dataset.grp=g.group;for(const s of g.items)d.appendChild(specBtn(s));box.appendChild(d);}
  const sb=$('sofaBox');sb.textContent='';for(const s of SOFAS)sb.appendChild(specBtn(s));buildChips();filterStencils();}
-$('lAdd').onclick=()=>{const sp=parseListing($('lSize').value,$('lName').value)||parseListing($('lName').value+' '+$('lSize').value,'');
+$('lAdd').onclick=()=>{const sp=listingSpec();
  if(!sp){$('lMsg').textContent='Could not read the sizes. Try 127.6" W x 95.7" D.';$('lMsg').className='small warn';return;}
- addPiece(sp);$('lMsg').textContent=`Added ${sp.name}, ${fmt(sp.w)} × ${fmt(sp.d)} × ${fmt(sp.h)} in.`;$('lMsg').className='small ok';};
+ addPiece(sp);$('lMsg').textContent=`Added ${sp.name}, ${fmt(sp.w)} × ${fmt(sp.d)} × ${fmt(sp.h)} in${sp.z>0?', on the wall':''}.`;$('lMsg').className='small ok';};
 
 // ===== 6. Layout: copy and paste as text, clear =====
 $('bCopy').onclick=async()=>{const t=serialize();let ok=false;try{await navigator.clipboard.writeText(t);ok=true;}catch(e){}
@@ -922,7 +954,8 @@ $('fSearch').addEventListener('input',filterStencils);
 // tap: the middle of the room in view, at the nearest spot where the piece fits and touches nothing
 function viewCentre(){if(S.view!=='2d'&&T3){const t=T3.controls.target;return[t.x*U,t.z*U];}return[VB.x+VB.w/2,VB.y+VB.h/2];}
 function freeSpot(it,cx,cy){const room=GEO.rooms.find(r=>!r.short&&pointIn(r.poly,cx,cy))||GEO.rooms[0];let[sx,sy]=pointIn(room.poly,cx,cy)?[cx,cy]:(room.lab||centroid(room.poly));
- const free=(x,y)=>{it.x=x;it.y=y;if(!pointIn(room.poly,x,y)||fitOf(it).length)return false;const P=footPolys(it,1.2);return!S.items.some(o=>o!==it&&footPolys(o,0).some(A=>P.some(B=>satOverlap(A,B))));};
+ const free=(x,y)=>{it.x=x;it.y=y;if(!pointIn(room.poly,x,y)||fitOf(it).length)return false;const P=footPolys(it,1.2);return!S.items.some(o=>o!==it&&!(o.z>0)&&footPolys(o,0).some(A=>P.some(B=>satOverlap(A,B))));};
+ if(it.z>0)return[sx,sy];
  if(free(sx,sy))return[sx,sy];for(let r=12;r<=520;r+=12){const n=Math.max(8,Math.round(r/9));for(let k=0;k<n;k++){const a=k/n*Math.PI*2,x=sx+Math.cos(a)*r,y=sy+Math.sin(a)*r;if(free(x,y))return[x,y];}}
  return[sx,sy];}
 // drag: from the panel straight onto the plan (mouse or pen; on a touch screen a tap adds the piece)
@@ -977,14 +1010,14 @@ function raySeg(px,py,dx,dy,ax,ay,bx,by){const ex=bx-ax,ey=by-ay,den=dx*ey-dy*ex
 function rayCirc(px,py,dx,dy,cx,cy,r){const fx=px-cx,fy=py-cy,b=fx*dx+fy*dy,c=fx*fx+fy*fy-r*r,q=b*b-c;if(q<0)return Infinity;const t=-b-Math.sqrt(q);return t>=-1e-6?Math.max(0,t):Infinity;}
 function rayDist(px,py,dx,dy,skip,isRug){OBST=OBST||buildObstacles();let best=Infinity;const poly=P=>{for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],t=raySeg(px,py,dx,dy,a[0],a[1],b[0],b[1]);if(t<best)best=t;}};
  for(const o of OBST){if(o.poly)poly(o.poly);else{const t=rayCirc(px,py,dx,dy,o.c[0],o.c[1],o.r);if(t<best)best=t;}}
- if(!isRug)for(const o of S.items)if(o.id!==skip&&o.shape!=='rug')for(const P of footPolys(o,0))poly(P);return best;}
+ if(!isRug)for(const o of S.items)if(o.id!==skip&&o.shape!=='rug'&&!(o.z>0))for(const P of footPolys(o,0))poly(P);return best;}
 // the gap from each of a piece's four sides (its own front, back, left and right), measured at both ends and the middle of the side
 function gaps(it,maxD){const W=it.w*IN/2,D=it.d*IN/2,a=it.rot*Math.PI/180,c=Math.cos(a),s=Math.sin(a),out=[];
  for(const n of[[0,-1],[0,1],[-1,0],[1,0]]){const dx=n[0]*c-n[1]*s,dy=n[0]*s+n[1]*c;let best={d:Infinity};
-  for(const t of[-.96,-.64,-.32,0,.32,.64,.96]){const lx=n[0]?n[0]*W:t*W,ly=n[1]?n[1]*D:t*D,wx=it.x+lx*c-ly*s,wy=it.y+lx*s+ly*c,d=rayDist(wx,wy,dx,dy,it.id,it.shape==='rug');if(d<best.d)best={d,n,dir:[dx,dy],from:[wx,wy],to:[wx+dx*d,wy+dy*d]};}
+  for(const t of[-.96,-.64,-.32,0,.32,.64,.96]){const lx=n[0]?n[0]*W:t*W,ly=n[1]?n[1]*D:t*D,wx=it.x+lx*c-ly*s,wy=it.y+lx*s+ly*c,d=rayDist(wx,wy,dx,dy,it.id,it.shape==='rug'||it.z>0);if(d<best.d)best={d,n,dir:[dx,dy],from:[wx,wy],to:[wx+dx*d,wy+dy*d]};}
   if(best.d<=maxD)out.push(best);}
  return out;}
-const overlapsPiece=it=>it.shape!=='rug'&&S.items.some(o=>o!==it&&o.shape!=='rug'&&footPolys(o,0).some(A=>footPolys(it,1.2).some(B=>satOverlap(A,B))));
+const overlapsPiece=it=>it.shape!=='rug'&&!(it.z>0)&&S.items.some(o=>o!==it&&o.shape!=='rug'&&!(o.z>0)&&footPolys(o,0).some(A=>footPolys(it,1.2).some(B=>satOverlap(A,B))));
 // snapping: within 4 in of a wall or another piece, the piece slides flush (one snap along each of its own axes). Alt places freely.
 function snapPiece(it){if(fitOf(it).length||overlapsPiece(it))return false;const x0=it.x,y0=it.y;let moved=false;
  for(const ax of[0,1]){const g=gaps(it,SNAP).filter(g=>g.n[ax]!==0&&g.d>.05).sort((p,q)=>p.d-q.d)[0];if(g){it.x+=g.dir[0]*g.d;it.y+=g.dir[1]*g.d;moved=true;}}
@@ -1002,13 +1035,33 @@ function drawDragUI(){const gU=$('gUI');if(!drag||!gU||!(drag.mode==='move'||dra
 const touches=new Map();let pinch=null;
 svg.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;touches.set(e.pointerId,[e.clientX,e.clientY]);if(touches.size===2){const[a,b]=[...touches.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])};drag=null;}},{capture:true});
 svg.addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;touches.set(e.pointerId,[e.clientX,e.clientY]);if(!pinch||touches.size!==2)return;
- const[a,b]=[...touches.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d<10)return;const p=svgPt({clientX:(a[0]+b[0])/2,clientY:(a[1]+b[1])/2});zoomAt(pinch.d/d,p.x,p.y);pinch.d=d;},{capture:true});
+ const[a,b]=[...touches.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d<10)return;const p=svgPt({clientX:(a[0]+b[0])/2,clientY:(a[1]+b[1])/2});zoomAt(Math.pow(pinch.d/d,1.35),p.x,p.y);pinch.d=d;},{capture:true});
 const endTouch=e=>{touches.delete(e.pointerId);if(touches.size<2)pinch=null;};svg.addEventListener('pointerup',endTouch,{capture:true});svg.addEventListener('pointercancel',endTouch,{capture:true});
 // keyboard help (press ? or the ? button)
 function toggleHelp(show){const h=$('helpBox');h.hidden=show===undefined?!h.hidden:!show;}
 $('bHelp').onclick=()=>toggleHelp();$('helpX').onclick=()=>toggleHelp(false);
 addEventListener('keydown',e=>{const t=document.activeElement&&document.activeElement.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t||''))return;
  if(e.key==='?'){e.preventDefault();toggleHelp();}else if(e.key==='Escape'&&!$('helpBox').hidden)toggleHelp(false);});
+
+// --- wall items: TVs, frames, art, mirrors and shelves hang on a wall at a height (z, inches from the floor to the bottom edge)
+const MOUNT_CENTRE={flat:42,frame:57,mirror:57,ledge:50};
+function mountDefault(it){return Math.max(6,Math.round(((MOUNT_CENTRE[it.shape]||57)-(it.h||24)/2)*2)/2);}
+// turn a piece so its back faces the nearest wall (unless one is already close behind it)
+function faceNearestWall(it){OBST=OBST||buildObstacles();if(gaps(it,2*U).find(g=>g.n[1]===-1))return;let best=null;
+ for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const d=rayDist(it.x,it.y,dx,dy,it.id,true);if(!best||d<best.d)best={d,dx,dy};}
+ if(best&&isFinite(best.d))it.rot=((Math.round(Math.atan2(best.dx,-best.dy)*180/Math.PI)%360)+360)%360;}
+$('eMount').addEventListener('change',e=>{const it=getItem(S.sel);if(!it)return;if(e.target.checked){it.z=mountDefault(it);faceNearestWall(it);pushToWall(it);}else delete it.z;changed();});
+$('eZ').addEventListener('input',e=>{const it=getItem(S.sel),v=parseFloat(e.target.value);if(it&&it.z>0&&v>=0&&v<108){it.z=v;changed();}});
+function mountExtras(it){$('eMount').checked=it.z>0;$('eZWrap').hidden=!(it.z>0);if(document.activeElement!==$('eZ'))$('eZ').value=it.z>0?fmt(it.z):'';}
+// --- the listing form: a type picker, "On the wall", and a preview of what will be added
+const SHAPE_NAMES=Object.fromEntries([...document.querySelectorAll('#lType option')].map(o=>[o.value,o.textContent.toLowerCase()]));
+function listingSpec(){const ty=$('lType').value,sp=parseListing($('lSize').value,$('lName').value,ty)||parseListing($('lName').value+' '+$('lSize').value,'',ty);if(sp&&$('lWall').checked)sp.z=mountDefault(sp);return sp;}
+function listingPreview(){const p=$('lPrev');if(!$('lName').value.trim()&&!$('lSize').value.trim()){p.textContent='';return;}const sp=listingSpec();
+ p.textContent=sp?`Will add: ${sp.name}, ${fmt(sp.w)} wide × ${fmt(sp.d)} deep × ${fmt(sp.h)} high in, as ${SHAPE_NAMES[sp.shape]||sp.shape}${sp.z>0?`, on the wall ${fmt(sp.z)} in up`:''}.`:'Could not read the sizes yet. Paste them as the store page shows them.';p.className=sp?'small':'small warn';}
+const WALLISH=['flat','frame','ledge'];
+for(const id of['lName','lSize'])$(id).addEventListener('input',()=>{if(id==='lName'&&$('lType').value==='auto'&&WALLISH.includes(guessShape($('lName').value)))$('lWall').checked=true;listingPreview();});
+$('lType').addEventListener('change',()=>{const v=$('lType').value;if(WALLISH.includes(v))$('lWall').checked=true;else if(v!=='auto'&&v!=='mirror')$('lWall').checked=false;listingPreview();});
+$('lWall').addEventListener('change',listingPreview);
 
 // ===== Self-test (open the page with #selftest) =====
 const TESTS=[];const T=(name,fn)=>TESTS.push({name,fn});
@@ -1058,7 +1111,7 @@ T('says so when the browser will not save',()=>{const orig=Storage.prototype.set
 T("doors and walls match the builder's plan",()=>{const D=Object.fromEntries(GEO.doors.map(d=>[d.id,d])),inWall=(x,y)=>GEO.walls.some(w=>pointIn(segPoly(w.a,w.b,w.t,true),x,y)),
   clear=(a,b)=>{for(let t=.03;t<.98;t+=.03)if(inWall(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))return false;return true;},ms=id=>MSI.find(m=>m.id===id),
   fx=GEO.fixtures.filter(f=>f.x0>842&&f.y1<500),r={
-  ensuiteHingeWest:D.ensuite.h[0]<D.ensuite.c[0]&&D.ensuite.o[1]<500,
+  ensuiteHingeWest:D.ensuite.h[0]<D.ensuite.c[0]&&D.ensuite.o[1]<500,laundryHasNoDoor:!GEO.closets.some(c=>c.a[0]===705&&Math.min(c.a[1],c.b[1])>=248),
   bathHingeSouth:D.bath.h[1]>D.bath.c[1]&&D.bath.o[0]<600,
   ensuiteWallThick:inWall(1000,345)&&!inWall(1000,362),
   ensuiteFixtures:fx.length===4&&fx.every(f=>f.y0>=354),
@@ -1232,6 +1285,57 @@ T('room names stay clear of furniture',()=>{const snap=serialize();let bad=[],n=
    if(fp.some(P=>satOverlap(P,Q))||!Q.every(([x,y])=>pointIn(r.poly,x,y)))bad.push(t.dataset.room);}
  }finally{loadLayout(snap);renderFurniture();}
  return{ok:n>=6&&!bad.length,detail:bad.length?'covered or outside its room: '+bad.join(', '):n+' room names clear of the sample layout\'s furniture and inside their rooms'};});
+T('zoom responds to the wheel and to pinches',()=>{const vb={...VB},r={};
+ try{VB={x:0,y:0,w:1240,h:940};setVB();const s=svg.getBoundingClientRect(),cx=s.left+s.width/2,cy=s.top+s.height/2,wh=(dy,ctrl)=>svg.dispatchEvent(new WheelEvent('wheel',{deltaY:dy,ctrlKey:!!ctrl,clientX:cx,clientY:cy,bubbles:true,cancelable:true}));
+  wh(-100);r.mouseWheel=VB.w<1240*.8;const w1=VB.w;for(let i=0;i<6;i++)wh(-8,true);r.trackpadPinch=VB.w<w1*.6;for(let i=0;i<30;i++)wh(-200);r.closeUp=VB.w<=111;
+ }finally{VB=vb;setVB();renderFurniture();}
+ return okR(r,3,'a wheel notch zooms about a fifth, a trackpad pinch zooms fast, and it goes in to about 4 ft across');});
+T('wall items: TVs and frames hang on a wall at a height',()=>{const snap=serialize(),vb={...VB},r={};
+ try{S.items=[];S.sel=null;changed();VB={x:0,y:0,w:1240,h:940};setVB();
+  const tv=addPiece(specNamed('TV on the wall, 55 in'));r.mountedOnAWall=tv.z===28&&fitOf(tv).length===0;
+  const stand=addPiece(specNamed('TV stand with 55 in TV'));moveItem(stand.id,tv.x,tv.y);changed();r.floorPiecesGoUnder=!overlapsPiece(stand)&&!overlapsPiece(tv)&&!fitOf(tv).length;
+  select(tv.id);r.cardShowsHeight=$('eMount').checked&&!$('eZWrap').hidden&&+$('eZ').value===28;
+  const z=$('eZ');z.value='50';z.dispatchEvent(new Event('input'));r.heightChanges=tv.z===50;
+  const g=svg.querySelector(`.piece[data-id="${tv.id}"]`);r.drawnAsOnTheWall=!!g&&g.classList.contains('mounted')&&/50 in up/.test(svg.querySelector('#gLab2').textContent);
+  const fr=addPiece(specNamed('Picture frame 24 x 36'));r.frameOnAWall=fr.z===39&&!fitOf(fr).length;
+  select(fr.id);$('eMount').checked=false;$('eMount').dispatchEvent(new Event('change'));r.takesOffTheWall=!(fr.z>0);
+  $('eMount').checked=true;$('eMount').dispatchEvent(new Event('change'));r.putsBack=fr.z===39&&!fitOf(fr).length;
+  moveItem(fr.id,560,560);changed();r.warnsOffTheWall=fitOf(fr)[0]==='NOWALL'&&/not against a wall/.test($('fitBox').textContent);
+  moveItem(fr.id,fr.x,fr.y);const near=addPiece(specNamed('Picture frame 16 x 20'));near.y-=0.05;changed();r.aHairIntoTheWallCounts=!fitOf(near).length;
+  r.savesHeight=/"z":39/.test(serialize())&&parseLayout(serialize()).find(i=>i.name==='Picture frame 24 x 36').z===39;
+ }finally{VB=vb;setVB();loadLayout(snap);changed();}
+ return okR(r,11,'a TV and a frame hang on a wall at the right height, floor pieces fit under them, the card sets the height, off the wall warns, the height saves');});
+T('listing: TVs, frames and store-page sizes',()=>{const r={},P=parseListing,snap=serialize();
+ const a=P('Width: 48.4 in, Height: 28.1 in, Depth: 2.7 in','Samsung 55" QLED TV');r.labelsBeforeNumbers=!!a&&a.shape==='flat'&&a.w===48.4&&a.d===2.7&&a.h===28.1;
+ const b=P('48.4 x 28.1 x 2.7 inches','LG 55 inch OLED TV');r.tvWidthHeightDepth=!!b&&b.shape==='flat'&&b.d===2.7&&b.h===28.1;
+ const c=P('','Sony 65 inch TV');r.fromScreenSize=!!c&&c.shape==='flat'&&Math.abs(c.w-56.7)<.2&&Math.abs(c.h-31.9)<.2;
+ const d=P('24 x 36 in','Black gallery frame');r.frame=!!d&&d.shape==='frame'&&d.w===24&&d.h===36&&d.d<=2;
+ const e=P('61 cm W x 91 cm H','Round wall mirror');r.centimetres=!!e&&e.shape==='mirror'&&Math.abs(e.w-24)<.1&&Math.abs(e.h-35.8)<.1;
+ const f=P('84 x 36 x 33','Sofa','lsect');r.typePicker=!!f&&f.shape==='lsect';r.tvStandIsNotATv=guessShape('Walnut TV stand 60 in')==='cabinet';
+ try{$('lName').value='LG 55 inch OLED TV';$('lSize').value='48.4 x 28.1 x 2.7 inches';$('lName').dispatchEvent(new Event('input'));
+  r.preview=$('lWall').checked&&/Will add: LG 55 inch OLED TV, 48\.4 wide × 2\.7 deep × 28\.1 high in/.test($('lPrev').textContent)&&/on the wall 28 in up/.test($('lPrev').textContent);
+  $('lAdd').click();const it=getItem(S.sel);r.addsOnTheWall=!!it&&it.shape==='flat'&&it.z===28&&!fitOf(it).length;
+ }finally{$('lName').value='';$('lSize').value='';$('lType').value='auto';$('lWall').checked=false;listingPreview();loadLayout(snap);changed();}
+ return okR(r,9,'labels before numbers, TV width × height × depth, a screen size alone, frames, cm, the type picker, TV stands, the preview and adding on the wall');});
+T('double-click the plan to stand there in 3D',async()=>{const r={},snap=serialize();
+ try{S.items=[];S.sel=null;changed();const m=svg.getScreenCTM();svg.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,clientX:m.a*700+m.e,clientY:m.d*650+m.f}));
+  const t0=performance.now();while(!(T3&&T3.walk&&S.view==='3d'&&!T3.anim)&&performance.now()-t0<8000){finishAnim();await new Promise(res=>setTimeout(res,50));}
+  if(!T3)return{ok:false,detail:'three.js or WebGL did not load'};finishAnim();T3.controls.update();const p=T3.camera.position;
+  r.standsThere=S.view==='3d'&&T3.walk&&Math.hypot(p.x*U-700,p.z*U-650)<20&&Math.abs(p.y-EYE)<.05;show2D();r.planShowsTheSpot=!!svg.querySelector('#gWalk .walkdot');
+ }finally{loadLayout(snap);changed();if(T3)setView3D('orbit');show2D();}
+ return okR(r,2,'a double-click on the floor opens 3D standing there at eye height; the plan marks the spot');});
+T('click the floor in 3D to walk there; zoom like a lens',async()=>{if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};const snap=serialize(),r={};
+ try{S.items=[];S.sel=null;changed();setView3D('orbit');T3.controls.update();T3.camera.updateMatrixWorld();
+  const v=new THREE.Vector3(560/U,0,600/U).project(T3.camera),rc=T3.renderer.domElement.getBoundingClientRect(),cx=rc.left+(v.x+1)/2*rc.width,cy=rc.top+(1-v.y)/2*rc.height;
+  const ev=t=>T3.renderer.domElement.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:cx,clientY:cy,pointerId:41,isPrimary:true,pointerType:'mouse',button:0}));
+  T3.controls.enabled=false;ev('pointerdown');ev('pointerup');T3.controls.enabled=true;finishAnim();T3.controls.update();
+  const p=T3.camera.position;r.walksThere=!!T3.walk&&Math.hypot(p.x*U-560,p.z*U-600)<20&&Math.abs(p.y-EYE)<.05;
+  const f0=T3.camera.fov;$('view3d').dispatchEvent(new WheelEvent('wheel',{deltaY:-200,bubbles:true,cancelable:true}));r.lensZoom=T3.camera.fov<f0*.8&&!T3.controls.enableZoom;
+  r.wallsRefuse=walkTo(448,200)===false;r.strongerOrbitZoom=T3.controls.zoomSpeed>=2;
+  const tv=addPiece(specNamed('TV on the wall, 55 in'));sync3D();const e=T3.map.get(tv.id);r.wallItemsHangInThree=!!e&&Math.abs(e.g.position.y-tv.z/12)<1e-6;
+  setView3D('orbit');r.spinViewGoesBack=!T3.walk&&T3.controls.enableZoom&&T3.camera.fov===50;
+ }finally{loadLayout(snap);changed();setView3D('orbit');show2D();}
+ return okR(r,6,'a click on the floor walks there at eye height, scroll zooms like a lens, walls refuse, wall items hang at their height in 3D, Spin view goes back');});
 //@@TESTS@@
 async function runSelftest(){
  const out=$('selftestOut');out.hidden=false;const lines=[];let pass=0;const snap=serialize();try{history.scrollRestoration='manual';}catch(e){}
@@ -1264,7 +1368,7 @@ function build3D(OrbitControls){
  host.appendChild(renderer.domElement);
  const scene=new THREE.Scene();scene.background=new THREE.Color('#dfe7ec');
  const camera=new THREE.PerspectiveCamera(50,1,.1,600);
- const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.12;controls.maxPolarAngle=Math.PI*.58;controls.minDistance=.3;controls.maxDistance=160;
+ const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.12;controls.maxPolarAngle=Math.PI*.58;controls.minDistance=.3;controls.maxDistance=160;controls.zoomSpeed=2.2;
  const M=(color,o)=>{const m=new THREE.MeshStandardMaterial(Object.assign({color,roughness:.85},o||{}));m.userData.shared=true;return m;};
  const hidden=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});hidden.userData.shared=true;
  const mats={wall:M('#f3f1ec'),wood:M('#ffffff',{map:woodTexture()}),carpet:M('#cfc6b8',{roughness:1}),tile:M('#dde2e4',{roughness:.5}),deck:M('#b48a5c'),slab:M('#9a9ea1'),
@@ -1424,7 +1528,10 @@ function build3D(OrbitControls){
  host.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;const id=pick(e);
   if(id){select(id);const it=getItem(id),p=floorAt(e);if(it&&p){d3={id,dx:it.x-p.x*U,dy:it.y-p.z*U};e.preventDefault();e.stopPropagation();}}else down={x:e.clientX,y:e.clientY};},{capture:true});
  addEventListener('pointermove',e=>{if(!d3)return;const p=floorAt(e);if(!p)return;moveItem(d3.id,p.x*U+d3.dx,p.z*U+d3.dy);sync3D();updateEditor();});
- addEventListener('pointerup',e=>{if(d3){d3=null;changed();return;}if(down&&S.view==='3d'){const m=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(m<4&&e.target===renderer.domElement)select(null);}});
+ // a click on the floor (or on a wall, which means just in front of it) walks there
+ const floorPick=e=>{setRay(e);const tg=[];scene.traverse(o=>{if(!o.isMesh)return;for(let p=o;p;p=p.parent)if(p.visible===false||p===furn||p===shade)return;if(o.material.colorWrite===false||o.material.transparent)return;tg.push(o);});
+  const h=ray.intersectObjects(tg,false)[0];if(!h)return null;let x=h.point.x,z=h.point.z;if(h.point.y>.3){const d=new THREE.Vector3(ray.ray.direction.x,0,ray.ray.direction.z).normalize();x-=d.x*1.6;z-=d.z*1.6;}return[x*U,z*U];};
+ addEventListener('pointerup',e=>{if(d3){d3=null;changed();return;}if(down&&S.view==='3d'){const m=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(m<4&&e.target===renderer.domElement){if(S.sel)select(null);const p=floorPick(e);if(p)walkTo(p[0],p[1]);}}});
  new ResizeObserver(()=>resize3D()).observe(host);
  return{renderer,scene,camera,controls,tall,upper,shade,furn,map:new Map(),counts,doorLeaves,mirrors,fitMeshes,sun,hemi,amb,tgt,placeSun,mats,selLine:null,looping:false};
 }
@@ -1456,6 +1563,10 @@ function build3DPiece(it){
   case'lamp':{const r=Math.min(W,D)/2;cyl(0,0,r*.6,r*.6,0,.08,dk);cyl(0,0,.03,.03,0,H-.8,dk);cyl(0,0,r*.7,r,H-1,H,mk('#f3ead8',{emissive:'#3a3020'}));break;}
   case'plant':{const r=Math.min(W,D)/2,ph=Math.min(H*.32,1.4),fh=Math.max(H-ph,.2);cyl(0,0,r*.55,r*.42,0,ph,mk('#a8724f'));const f=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),m);f.scale.y=fh/(2*r);f.position.set(0,ph+fh/2,0);f.castShadow=f.receiveShadow=true;g.add(f);break;}
   case'cattree':box(x0,z0,x1,z1,0,.15,m);cyl(x0+W*.35,z0+D*.35,.18,.18,0,H,lt);cyl(x1-W*.3,z1-D*.3,.15,.15,0,H*.55,lt);box(x0+W*.05,z0+D*.05,x0+W*.75,z0+D*.75,H-.1,H,m);box(x1-W*.6,z1-D*.6,x1,z1,H*.5,H*.55,m);break;
+  case'flat':box(x0,z0,x1,z1,0,H,black);box(x0+.03,z1,x1-.03,z1+.008,.03,H-.03,mk('#0d0f11',{roughness:.12,metalness:.3}));break;
+  case'frame':{const fw=Math.min(.12,W*.08,H*.08),mt=Math.min(.18,W*.1,H*.1),pc=['#8a9a74','#b9a68c','#6f8aa3','#c9a07a','#9c8bb0'][[...it.name].reduce((a,c)=>a+c.charCodeAt(0),0)%5],ih=H-2*fw-2*mt;
+   box(x0,z0,x1,z1,0,H,m);box(x0+fw,z1-.002,x1-fw,z1+.006,fw,H-fw,white);box(x0+fw+mt,z1+.006,x1-fw-mt,z1+.012,fw+mt,H-fw-mt,mk(pc));box(x0+fw+mt,z1+.012,x1-fw-mt,z1+.016,fw+mt+ih*.55,fw+mt+ih*.64,mk(shade(pc,.3)));break;}
+  case'ledge':box(x0,z0,x1,z1,0,H,m);break;
   default:box(x0,z0,x1,z1,0,H,m);
  }
  return g;
@@ -1463,7 +1574,7 @@ function build3DPiece(it){
 function sync3D(){if(!T3)return;const{map,furn}=T3,seen=new Set();
  for(const it of S.items){seen.add(it.id);const sig=[it.shape,it.w,it.d,it.h,it.color].join('|');let e=map.get(it.id);
   if(!e||e.sig!==sig){if(e){furn.remove(e.g);dispose(e.g);}const g=build3DPiece(it);g.userData.id=it.id;furn.add(g);e={g,sig};map.set(it.id,e);}
-  e.g.position.set(it.x/U,0,it.y/U);e.g.rotation.y=-it.rot*Math.PI/180;}
+  e.g.position.set(it.x/U,(it.z||0)/12,it.y/U);e.g.rotation.y=-it.rot*Math.PI/180;}
  for(const[id,e]of map)if(!seen.has(id)){furn.remove(e.g);dispose(e.g);map.delete(id);}
  if(T3.selLine){const l=T3.selLine;if(l.parent)l.parent.remove(l);l.geometry.dispose();l.material.dispose();T3.selLine=null;}
  const it=getItem(S.sel),e=it&&map.get(it.id);
@@ -1472,12 +1583,12 @@ function sync3D(){if(!T3)return;const{map,furn}=T3,seen=new Set();
 hooks.change.push(sync3D);hooks.move.push(sync3D);hooks.select.push(sync3D);
 hooks.view.push(()=>{$('ctl3d').hidden=S.view!=='3d';});
 function resize3D(){if(!T3)return;const h=$('view3d'),w=h.clientWidth||800,hh=h.clientHeight||500;T3.renderer.setSize(w,hh);T3.camera.aspect=w/hh;T3.camera.updateProjectionMatrix();}
-function loop(){if(!T3||S.view!=='3d'){if(T3)T3.looping=false;return;}T3.controls.update();T3.renderer.render(T3.scene,T3.camera);requestAnimationFrame(loop);}
+function loop(){if(!T3||S.view!=='3d'){if(T3)T3.looping=false;return;}stepAnim();T3.controls.update();T3.renderer.render(T3.scene,T3.camera);requestAnimationFrame(loop);}
 function startLoop(){if(T3&&!T3.looping){T3.looping=true;requestAnimationFrame(loop);}}
 const VIEWS={orbit:{pos:[8,34,48],tgt:[21.5,0,16.3]},top:{pos:[21.5,58,16.4],tgt:[21.5,0,16.3]},entry:{eye:[650,100],look:[560,700]},kitchen:{eye:[735,560],look:[300,560]},kitchenWall:{eye:[545,615],look:[836,500]},corner:{eye:[470,785],look:[800,380]}};
 function setView3D(n){if(!T3)return;const v=VIEWS[n]||VIEWS.orbit,cam=T3.camera,c=T3.controls;
- if(v.eye){setWalls('full');const e=new THREE.Vector3(v.eye[0]/U,5.3,v.eye[1]/U),l=new THREE.Vector3(v.look[0]/U,4.6,v.look[1]/U),d=l.sub(e).normalize();cam.position.copy(e);c.target.copy(e).add(d.multiplyScalar(2));cam.fov=65;}
- else{const k=Math.max(1.15,1.6/(cam.aspect||1));c.target.set(...v.tgt);cam.position.set(...v.pos).sub(c.target).multiplyScalar(k).add(c.target);cam.fov=50;}
+ T3.anim=null;if(v.eye){setWalls('full');walkSetup(true);const e=new THREE.Vector3(v.eye[0]/U,EYE,v.eye[1]/U),l=new THREE.Vector3(v.look[0]/U,4.6,v.look[1]/U),d=l.sub(e).normalize();cam.position.copy(e);c.target.copy(e).add(d.multiplyScalar(.05));cam.fov=62;LAST_SPOT={x:v.eye[0],y:v.eye[1],yaw:Math.atan2(d.z,d.x)};drawWalkMarker();}
+ else{walkSetup(false);const k=Math.max(1.15,1.6/(cam.aspect||1));c.target.set(...v.tgt);cam.position.set(...v.pos).sub(c.target).multiplyScalar(k).add(c.target);cam.fov=50;}
  cam.updateProjectionMatrix();c.update();document.querySelectorAll('#ctl3d [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===n));}
 function setWalls(mode){if(!T3)return;const low=mode==='low';T3.tall.scale.y=low?1/3:1;T3.upper.visible=!low;T3.shade.visible=low;$('wFull').classList.toggle('on',!low);$('wLow').classList.toggle('on',low);}
 open3D=async()=>{
@@ -1517,6 +1628,44 @@ T('3D details: doors, trim, appliances, fittings and lights',async()=>{const ok=
  setWalls('low');r.lowHidesOverhead=!T3.upper.visible;setWalls('full');T3.renderer.render(T3.scene,T3.camera);show2D();
  const hd=r.hidden;delete r.hidden;const bad=Object.entries(r).filter(([,v])=>!v).map(([k])=>k);
  return{ok:!bad.length,detail:bad.length?'failed: '+bad.join(', ')+(hd?' (hidden: '+hd+')':''):'every fitting and mirror in view; '+['doors','frames','trim','kitchen','bath','laundry','fittings','floorFits','lights','bulkheads'].map(k=>k+' '+c[k]).join(', ')};});
+
+// --- walk mode, like Street View: stand at a spot at eye height, drag to look around, scroll or pinch to zoom like a lens, click the floor to walk there
+const EYE=5.3;let LAST_SPOT=null,LAST_TAP=null;
+function walkSetup(on){const c=T3.controls,cam=T3.camera;T3.walk=on;c.enableZoom=!on;c.enablePan=!on;c.rotateSpeed=on?-.45:1;c.minDistance=on?.01:.3;c.maxDistance=on?1:160;
+ c.maxPolarAngle=on?Math.PI*.9:Math.PI*.58;c.minPolarAngle=on?Math.PI*.1:0;if(!on){cam.fov=50;cam.updateProjectionMatrix();}}
+function inSuiteFloor(x,y){return pointIn(GEO.outline,x,y)&&!pointIn(GEO.shaft,x,y)&&!GEO.walls.some(w=>pointIn(segPoly(w.a,w.b,w.t+.8,true),x,y))&&!GEO.columns.some(([cx,cy])=>Math.hypot(x-cx,y-cy)<GEO.colR+10);}
+function walkTo(x,y,face){if(!T3||!inSuiteFloor(x,y))return false;const cam=T3.camera,c=T3.controls;let dx,dz;
+ if(face){dx=face[0]/U-x/U;dz=face[1]/U-y/U;}else{const f=new THREE.Vector3();cam.getWorldDirection(f);dx=f.x;dz=f.z;if(!T3.walk||Math.hypot(dx,dz)<.1){dx=x/U-cam.position.x;dz=y/U-cam.position.z;}}
+ const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;setWalls('full');walkSetup(true);const to=new THREE.Vector3(x/U,EYE,y/U);
+ T3.anim={t0:performance.now(),dur:550,p0:cam.position.clone(),p1:to,q0:c.target.clone(),q1:to.clone().add(new THREE.Vector3(dx*.05,-.004,dz*.05))};
+ if(cam.fov>62||cam.fov<18){cam.fov=62;cam.updateProjectionMatrix();}
+ LAST_SPOT={x,y,yaw:Math.atan2(dz,dx)};drawWalkMarker();document.querySelectorAll('#ctl3d [data-v]').forEach(b=>b.classList.remove('on'));startLoop();return true;}
+function stepAnim(){const a=T3&&T3.anim;if(!a)return;let t=Math.min(1,(performance.now()-a.t0)/a.dur);t=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;T3.camera.position.lerpVectors(a.p0,a.p1,t);T3.controls.target.lerpVectors(a.q0,a.q1,t);if(t>=1)T3.anim=null;}
+function finishAnim(){if(T3&&T3.anim){T3.anim.t0=-1e9;stepAnim();}}
+function setFov(f){if(!T3)return;T3.camera.fov=Math.min(80,Math.max(18,f));T3.camera.updateProjectionMatrix();}
+// on the plan: where you last stood in 3D, and which way you looked
+function drawWalkMarker(){const g=$('gWalk');if(!g)return;g.textContent='';if(!LAST_SPOT)return;const{x,y,yaw}=LAST_SPOT,r=46,a0=yaw-.5,a1=yaw+.5;
+ el('path',{class:'walkcone',d:`M${x} ${y}L${x+Math.cos(a0)*r} ${y+Math.sin(a0)*r}A${r} ${r} 0 0 1 ${x+Math.cos(a1)*r} ${y+Math.sin(a1)*r}Z`,fill:'#c6955a','fill-opacity':.28,stroke:'#c6955a','stroke-width':1},g);
+ el('circle',{class:'walkdot',cx:x,cy:y,r:7,fill:'#c6955a',stroke:'#fff','stroke-width':2},g);el('title',null,g).textContent='Where you stood in 3D';}
+hooks.view.push(()=>{if(S.view==='2d'&&T3&&T3.walk){const f=new THREE.Vector3();T3.camera.getWorldDirection(f);LAST_SPOT={x:T3.camera.position.x*U,y:T3.camera.position.z*U,yaw:Math.atan2(f.z,f.x)};}drawWalkMarker();});
+// from the plan: double-click (or double-tap) the floor to stand there in 3D, facing into the room
+async function lookFromHere(x,y){if(!inSuiteFloor(x,y)){toast('Double-tap a spot on the floor inside the apartment.');return false;}
+ const rm=GEO.rooms.find(r=>pointIn(r.poly,x,y)),c=rm?(rm.lab||centroid(rm.poly)):[600,560],face=Math.hypot(c[0]-x,c[1]-y)>60?c:[x,y+200];
+ setTabs('3d');const ok=await open3D();if(!ok)return false;return walkTo(x,y,face);}
+svg.addEventListener('dblclick',e=>{if(e.target.closest('.piece,[data-rot],[data-rz]'))return;const p=svgPt(e);lookFromHere(p.x,p.y);});
+function tapCheck(d){if(d.pt!=='touch')return;const now=performance.now();
+ if(LAST_TAP&&now-LAST_TAP.t<380&&Math.hypot(d.sx-LAST_TAP.x,d.sy-LAST_TAP.y)<30){LAST_TAP=null;const p=svgPt({clientX:d.sx,clientY:d.sy});lookFromHere(p.x,p.y);}else LAST_TAP={t:now,x:d.sx,y:d.sy};}
+// in walk mode: scroll or pinch changes the lens (field of view); arrow keys walk 1 ft and turn 15 degrees
+{const host=$('view3d'),tp=new Map();let tpd=0;
+ host.addEventListener('wheel',e=>{if(!T3||!T3.walk)return;e.preventDefault();const dy=Math.max(-240,Math.min(240,e.deltaMode===1?e.deltaY*33:e.deltaY));setFov(T3.camera.fov*Math.exp(dy*(e.ctrlKey?.01:.002)));},{passive:false});
+ host.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;tp.set(e.pointerId,[e.clientX,e.clientY]);if(tp.size===2){const[a,b]=[...tp.values()];tpd=Math.hypot(a[0]-b[0],a[1]-b[1]);}});
+ host.addEventListener('pointermove',e=>{if(!tp.has(e.pointerId))return;tp.set(e.pointerId,[e.clientX,e.clientY]);if(tp.size===2&&tpd&&T3&&T3.walk){const[a,b]=[...tp.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d>10){setFov(T3.camera.fov*Math.pow(tpd/d,1.25));tpd=d;}}});
+ const end=e=>{tp.delete(e.pointerId);if(tp.size<2)tpd=0;};host.addEventListener('pointerup',end);host.addEventListener('pointercancel',end);}
+addEventListener('keydown',e=>{if(!T3||!T3.walk||S.view!=='3d'||S.sel)return;const t=document.activeElement&&document.activeElement.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t||''))return;
+ const cam=T3.camera,c=T3.controls,f=new THREE.Vector3();cam.getWorldDirection(f);f.y=0;f.normalize();
+ if(e.key==='ArrowUp'||e.key==='ArrowDown'){const s=e.key==='ArrowUp'?1:-1,nx=cam.position.x+f.x*s,nz=cam.position.z+f.z*s;e.preventDefault();
+  if(inSuiteFloor(nx*U,nz*U)){const dv=new THREE.Vector3(f.x*s,0,f.z*s);cam.position.add(dv);c.target.add(dv);LAST_SPOT={x:nx*U,y:nz*U,yaw:Math.atan2(f.z,f.x)};}}
+ else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const off=c.target.clone().sub(cam.position);off.applyAxisAngle(new THREE.Vector3(0,1,0),(e.key==='ArrowLeft'?1:-1)*Math.PI/12);c.target.copy(cam.position).add(off);}});
 
 // ===== 11. Sunlight: SunCalc formulas, Toronto time, 3D sun and shadows, 2D sun direction and window hours =====
 const RAD=Math.PI/180;
