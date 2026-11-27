@@ -100,6 +100,9 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
 .bar3d button{background:rgba(255,255,255,.94)}
 .bar3d button.on{background:var(--oak-tint)}
 .bar3d .small{background:rgba(255,255,255,.88);padding:4px 7px;border-radius:6px}
+.bar3d .lightSeg{background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:8px;padding:3px 10px;gap:8px;font-size:13px}
+.bar3d .lightSeg input{width:110px;accent-color:var(--oak,#c6955a)}
+.bar3d .lightSeg #lightLbl{min-width:84px;color:var(--muted)}
 #sunBar{position:absolute;left:12px;right:12px;bottom:12px;z-index:4;background:var(--white);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.4fr);gap:4px 18px;align-items:center}
 #sunBar #sInfo{grid-column:1/-1;margin:2px 0 0}
 #view3d canvas{display:block;touch-action:none}
@@ -201,14 +204,17 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
   <div id="catBox"></div>
   <p id="fNone" class="small" hidden>Nothing matches. Try another word, or add it from a listing.</p>
   <div id="listBox" hidden>
-   <p class="small" style="margin:0 0 8px">Type a product's name and paste its sizes from the store page.</p>
+   <p class="small" style="margin:0 0 8px">Paste a product link from a store (Wayfair, IKEA, Structube and others). The page reads it and adds the piece at its real size.</p>
+   <label class="f">Store link<input type="url" id="lLink" placeholder="https://www.wayfair.ca/..." autocomplete="off"></label>
+   <div class="row" style="margin-top:6px;align-items:center"><button id="lGet" class="primary">Get it</button></div>
+   <p id="lGetMsg" class="small" style="margin:6px 0 0" aria-live="polite"></p>
+   <p class="small" style="margin:14px 0 6px;color:var(--muted)">Or type a name and paste its sizes:</p>
    <label class="f">Name<input type="text" id="lName" placeholder="Hogle U-shaped sectional"></label>
    <label class="f" style="margin-top:6px">Sizes<input type="text" id="lSize" placeholder='Paste from the store page, like 48.4" W x 2.7" D x 28.1" H'></label>
    <label class="f" style="margin-top:6px">Type<select id="lType"><option value="auto">Guess from the name</option><option value="sofa">Sofa or loveseat</option><option value="lsect">L sectional</option><option value="usect">U sectional</option><option value="pit">Pit sectional</option><option value="bed">Bed</option><option value="table">Table</option><option value="round">Round table</option><option value="desk">Desk</option><option value="chair">Chair</option><option value="cabinet">Dresser, cabinet or TV stand</option><option value="shelf">Bookshelf</option><option value="flat">TV (on the wall)</option><option value="tv">TV on a stand</option><option value="frame">Picture or art</option><option value="mirror">Mirror</option><option value="ledge">Floating shelf</option><option value="rug">Rug</option><option value="lamp">Floor lamp</option><option value="plant">Plant</option><option value="box">Something else</option></select></label>
-   <label class="f" style="margin-top:6px">Store link (optional)<input type="url" id="lLink" placeholder="Paste the product page address"></label>
    <label class="chk" style="margin-top:8px"><input type="checkbox" id="lWall"> On the wall</label>
    <p id="lPrev" class="small" style="margin:6px 0 0"></p>
-   <div class="row" style="margin-top:8px;align-items:center"><button id="lAdd" class="primary">Add piece</button><span id="lMsg" class="small"></span></div>
+   <div class="row" style="margin-top:8px;align-items:center"><button id="lAdd">Add piece</button><span id="lMsg" class="small"></span></div>
   </div>
   <p class="small" style="margin:12px 0 0">Tap a piece to put it in the room you are looking at, or drag it onto the plan.</p>
  </div>
@@ -263,6 +269,7 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
  <div id="ctl3d" class="bar3d" hidden>
   <div class="seg"><button data-v="orbit">Spin view</button><button data-v="top">From above</button><button data-v="entry">Entry door</button><button data-v="kitchen">Kitchen</button><button data-v="kitchenWall">Kitchen wall</button><button data-v="corner">Balcony corner</button></div>
   <div class="seg"><span class="small">Walls</span><button id="wFull" class="on">Full height</button><button id="wLow">Low</button></div>
+  <div class="seg lightSeg"><label for="lightR">Lights</label><input type="range" id="lightR" min="0" max="100" step="5" value="0"><span id="lightLbl">Daylight only</span></div>
   <span class="small">Click the floor to stand there, then drag to look around. Scroll or pinch to zoom.</span>
  </div>
  <div id="sunBar" hidden>
@@ -278,7 +285,8 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
    <label class="f">Depth<input type="number" id="eD" min="1" step="0.5"><span class="ftin" id="eDft"></span></label>
    <label class="f">Height<input type="number" id="eH" min="0.5" step="0.5"><span class="ftin" id="eHft"></span></label>
   </div>
-  <div class="row"><label class="chk"><input type="checkbox" id="eMount"> On the wall</label><label class="f" id="eZWrap" hidden>Height off the floor (in)<input type="number" id="eZ" min="0" step="0.5"></label></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="eMount"> On the wall</label><label class="f" id="eZWrap" hidden>Height off the floor (in)<input type="number" id="eZ" min="0" step="0.5"></label><label class="chk"><input type="checkbox" id="eLock"> Lock in place</label></div>
+  <p id="eLockNote" class="small" hidden style="margin:2px 0 0">Locked: it can't be moved, turned, resized or deleted. Untick to change it.</p>
   <div class="swatches" id="eSw"><label class="sw custom" title="Any colour"><input type="color" id="eC" aria-label="Any colour"></label></div>
   <div class="small" id="eSwName"></div>
   <div class="row">
@@ -415,13 +423,13 @@ function newItem(spec,x,y){return{id:uid(),name:spec.name,shape:SHAPES.includes(
 // optional fields (Nov 27): link, the store page a piece came from (https only, tracking bits removed); color2, the legs or base
 const HEX=/^#[0-9a-f]{6}$/i;
 function safeLink(u){try{const x=new URL(String(u||'').trim());if(x.protocol!=='https:')return'';for(const k of[...x.searchParams.keys()])if(/^(utm_.*|auctionid|trackingid|adtypeid|gclid|fbclid|l|ref|refid|clickid)$/i.test(k))x.searchParams.delete(k);x.hash='';const s=x.toString();return s.length<=600?s:'';}catch(e){return'';}}
-function extraFields(o){const L=safeLink(o.link);return{...(L?{link:L}:{}),...(HEX.test(o.color2||'')?{color2:o.color2}:{})};}
+function extraFields(o){const L=safeLink(o.link);return{...(L?{link:L}:{}),...(HEX.test(o.color2||'')?{color2:o.color2}:{}),...(o.locked===true?{locked:true}:{})};}
 function moveItem(id,x,y){const it=getItem(id);if(it){it.x=x;it.y=y;}return it;}
 function rotateItem(id,deg,abs){const it=getItem(id);if(it)it.rot=Math.round((((abs?deg:it.rot+deg)%360)+360)%360*10)/10;return it;}
 function resizeItem(id,w,d,h){const it=getItem(id);if(!it)return;if(w>0)it.w=w;if(d>0)it.d=d;if(h>0)it.h=h;return it;}
-function dupItem(id){const it=getItem(id);if(!it)return null;const c={...it,id:uid(),x:it.x+24,y:it.y+24};S.items.push(c);return c;}
+function dupItem(id){const it=getItem(id);if(!it)return null;const c={...it,id:uid(),x:it.x+24,y:it.y+24};delete c.locked;S.items.push(c);return c;}
 function delItem(id){S.items=S.items.filter(i=>i.id!==id);if(S.sel===id)S.sel=null;}
-function serialize(){return JSON.stringify({model:'Our new home',version:1,units:'x and y in plan units (28.8 = 1 ft), sizes in inches',items:S.items.map(({id,name,shape,w,d,h,rot,color,x,y,z,link,color2})=>({id,name,shape,w,d,h,rot,color,x:Math.round(x*10)/10,y:Math.round(y*10)/10,...(z>0?{z:Math.round(z*10)/10}:{}),...extraFields({link,color2})}))});}
+function serialize(){return JSON.stringify({model:'Our new home',version:1,units:'x and y in plan units (28.8 = 1 ft), sizes in inches',items:S.items.map(({id,name,shape,w,d,h,rot,color,x,y,z,link,color2,locked})=>({id,name,shape,w,d,h,rot,color,x:Math.round(x*10)/10,y:Math.round(y*10)/10,...(z>0?{z:Math.round(z*10)/10}:{}),...extraFields({link,color2,locked})}))});}
 function parseLayout(txt){const o=JSON.parse(txt);const arr=Array.isArray(o)?o:o&&o.items;if(!Array.isArray(arr))throw new Error('no furniture list found in that text');
  return arr.map(i=>({id:String(i.id||uid()),name:String(i.name||'Piece').slice(0,80),shape:SHAPES.includes(i.shape)?i.shape:'box',w:Math.max(1,num(i.w,24)),d:Math.max(1,num(i.d,24)),h:Math.max(.5,num(i.h,24)),rot:num(i.rot,0),color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:'#c2b8a8',x:num(i.x,600),y:num(i.y,560),...(num(i.z,0)>0?{z:Math.min(108,num(i.z,0))}:{}),...extraFields(i)}));}
 function loadLayout(txt){S.items=parseLayout(txt);S.sel=null;}
@@ -430,8 +438,9 @@ function restore(){try{const t=localStorage.getItem(storeKey);if(t){loadLayout(t
 // "Add from a listing": name plus sizes like 127.6" W x 95.7" D
 function guessShape(n){n=String(n||'').toLowerCase();
  if(/\b(tv|television|oled|qled|smart tv|monitor)\b/.test(n)&&!/\b(stand|console|cabinet|unit|table|mount)\b/.test(n))return'flat';
- if(/\b(frame|framed|poster|print|canvas|artwork|wall art|painting|photo)\b/.test(n))return'frame';
- if(/\bmirror\b/.test(n))return'mirror';if(/floating shelf|wall shelf|\bledge\b/.test(n))return'ledge';if(/\blamps?\b/.test(n))return'lamp';
+ const furn=/\b(beds?|bunk|loft|futon|daybed|sofas?|couch|chairs?|tables?|desks?|bench|ottoman|dresser|cabinet|vanity|wardrobe)\b/.test(n);   // "bed frame" and "dresser with mirror" are furniture
+ if(!furn&&/\b(frame|framed|poster|print|canvas|artwork|wall art|painting|photo)\b/.test(n))return'frame';
+ if(!furn&&/\bmirror\b/.test(n))return'mirror';if(/floating shelf|wall shelf|\bledge\b/.test(n))return'ledge';if(/\blamps?\b/.test(n))return'lamp';
  // the product is the first furniture word: "Round Dining Table with U-shaped Leg" is a table, "Dining Chairs for a Kitchen Table" are chairs
  const HEAD=[[/(sofa|couch|sectional|loveseat|settee|chaise)/,'SOFA'],[/\btables?\b/,'TABLE'],[/desks?\b/,'desk'],[/beds?\b/,'bed'],[/chairs?\b/,'chair'],[/stools?\b/,'stool'],
   [/(ottoman|pouf)/,'ottoman'],[/\brugs?\b/,'rug'],[/\b(tv stand|media console|tv console|tv unit|credenza|sideboard|dressers?|cabinets?|wardrobes?|nightstands?|chests?)\b/,'cabinet'],[/(shel(f|ves|ving)|bookcase)/,'shelf'],[/plants?\b/,'plant']];   // no word start on most, so Bookshelf, Barstool, Daybed and Pouffe count
@@ -654,11 +663,14 @@ function pieceShapes(g,it){
 function drawPiece2D(it,parent){const g=el('g',{class:'piece','data-id':it.id,transform:`translate(${it.x.toFixed(1)} ${it.y.toFixed(1)}) rotate(${it.rot})`},parent);pieceShapes(g,it);return g;}
 function label2D(it,g){const fs=Math.max(8,Math.min(13,Math.min(it.w,it.d)*IN/5)),off=it.z>0?it.d*IN/2+16:0,lx=it.x-Math.sin(it.rot*Math.PI/180)*off,ly=it.y+Math.cos(it.rot*Math.PI/180)*off;const t=el('text',{x:lx,y:ly,'text-anchor':'middle','font-size':fs,class:'plab'},g);
  const a=el('tspan',{x:lx,dy:-fs*.15,'font-weight':600},t);a.textContent=it.name.length>34?it.name.slice(0,32)+'…':it.name;const b=el('tspan',{x:lx,dy:fs*1.15},t);b.textContent=it.z>0?`${fmt(it.w)} × ${fmt(it.h)} in, ${fmt(it.z)} in up`:`${fmt(it.w)} × ${fmt(it.d)} in`;}
+function lockMark(it,g,k){const W=it.w*IN,D=it.d*IN,cs=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx,sy])=>toWorld(it,sx*W/2,sy*D/2)),x=Math.max(...cs.map(c=>c[0]))-10*k,y=Math.min(...cs.map(c=>c[1]))+10*k,gg=el('g',{class:'lockmark',transform:`translate(${x} ${y}) scale(${k})`,'pointer-events':'none'},g);
+ el('circle',{r:8,fill:'#fff',stroke:'#2e2722','stroke-width':1.2},gg);el('rect',{x:-3.6,y:-1,width:7.2,height:5.4,rx:1,fill:'#2e2722'},gg);el('path',{d:'M-2.3 -1V-3A2.3 2.3 0 0 1 2.3 -3V-1',fill:'none',stroke:'#2e2722','stroke-width':1.3},gg);el('title',null,gg).textContent='Locked in place';}
 function renderFurniture(){
  const gF=$('gFurn'),gL=$('gLab2'),gU=$('gUI');if(!gF)return;gF.textContent='';gL.textContent='';gU.textContent='';
  for(const it of[...S.items.filter(i=>!(i.z>0)),...S.items.filter(i=>i.z>0)]){const g=drawPiece2D(it,gF);if(it.z>0)g.classList.add('mounted');if(fitOf(it).length)g.classList.add('bad');if(it.id===S.sel)g.classList.add('sel');label2D(it,gL);}
+ {const m0=svg.getScreenCTM(),k0=m0&&m0.a?1/m0.a:1;for(const it of S.items)if(it.locked)lockMark(it,gL,k0);}
  const s=getItem(S.sel);
- if(s){const m=svg.getScreenCTM(),k=m&&m.a?1/m.a:1,D=s.d*IN,[ex,ey]=toWorld(s,0,-D/2),[hx,hy]=toWorld(s,0,-D/2-Math.max(26,30*k));
+ if(s&&!s.locked){const m=svg.getScreenCTM(),k=m&&m.a?1/m.a:1,D=s.d*IN,[ex,ey]=toWorld(s,0,-D/2),[hx,hy]=toWorld(s,0,-D/2-Math.max(26,30*k));
   const coarse=matchMedia('(pointer:coarse)').matches,W=s.w*IN;el('line',{x1:ex,y1:ey,x2:hx,y2:hy,stroke:'#c6955a','stroke-width':2*k},gU);el('circle',{cx:hx,cy:hy,r:Math.max(9,12*k),fill:'#c6955a',stroke:'#fff','stroke-width':2*k,'pointer-events':'none'},gU);el('circle',{cx:hx,cy:hy,r:Math.max(11,(coarse?22:13)*k),fill:'transparent','data-rot':1,style:'cursor:grab'},gU);
   const hs=10*k,ht=(coarse?44:14)*k;for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const[x,y]=toWorld(s,sx*W/2,sy*D/2);el('rect',{x:x-hs/2,y:y-hs/2,width:hs,height:hs,rx:2*k,fill:'#fff',stroke:'#c6955a','stroke-width':2*k,'pointer-events':'none'},gU);const off=ht/2-3*k,[tx,ty]=toWorld(s,sx*(W/2+off),sy*(D/2+off));el('rect',{x:tx-ht/2,y:ty-ht/2,width:ht,height:ht,fill:'transparent','data-rz':sx+','+sy,style:'cursor:nwse-resize'},gU);}}
  drawDragUI();if(!drag)placeRoomNames();
@@ -671,7 +683,12 @@ let addN=0;
 function addPiece(spec,at){const it=newItem(spec,0,0);addN++;if(at){it.x=at[0];it.y=at[1];}else{const[cx,cy]=viewCentre();[it.x,it.y]=freeSpot(it,cx,cy);}if(it.z>0){faceNearestWall(it);pushToWall(it);}S.items.push(it);S.sel=it.id;changed();fire('select');return it;}
 function updateEditor(){const it=getItem(S.sel);$('selNone').hidden=!!it;$('selEdit').hidden=!it;if(!it)return;const a=document.activeElement;
  const set=(id,v)=>{if(a!==$(id))$(id).value=v;};set('eName',it.name);set('eW',fmt(it.w));set('eD',fmt(it.d));set('eH',fmt(it.h));set('eC',it.color);set('eRot',fmt(it.rot));
- const iss=fitOf(it);$('eWarn').textContent=iss.length?(iss[0]==='NOWALL'?'Not against a wall. Use Push to wall.':'Overlaps '+andList(iss)+'.'):'';editorExtras(it);mountExtras(it);linkExtras(it);}
+ const iss=fitOf(it);$('eWarn').textContent=iss.length?(iss[0]==='NOWALL'?'Not against a wall. Use Push to wall.':'Overlaps '+andList(iss)+'.'):'';editorExtras(it);mountExtras(it);linkExtras(it);lockExtras(it);}
+// locking (Nov 27): a locked piece stays where it is; name and colour can still change
+const LOCKS=['eW','eD','eH','eRot','eRl','eRr','eR90','ePush','eDel','eMount','eZ'];
+function lockExtras(it){const L=!!it.locked;$('eLock').checked=L;$('eLockNote').hidden=!L;for(const id of LOCKS)$(id).disabled=L;}
+const freeSel=()=>{const it=getItem(S.sel);if(it&&it.locked){toast('Locked in place. Untick "Lock in place" to change it.');return null;}return it;};
+$('eLock').addEventListener('change',e=>{const it=getItem(S.sel);if(!it)return;if(e.target.checked)it.locked=true;else delete it.locked;changed();toast(it.locked?'Locked in place.':'Unlocked. It can move again.');});
 function linkExtras(it){const r=$('eLinkRow'),a=$('eLink');r.hidden=!it.link;if(it.link){a.href=it.link;try{a.textContent=new URL(it.link).hostname.replace(/^www\./,'');}catch(e){a.textContent='open';}}else a.removeAttribute('href');}
 function updateFit(){const box=$('fitBox');if(!S.items.length){box.innerHTML='No furniture yet.';return;}const bad=S.items.map(it=>[it,fitOf(it)]).filter(x=>x[1].length);
  box.innerHTML=bad.length?bad.map(([it,h])=>`<span class="warn">${esc(it.name)} ${h[0]==='NOWALL'?'is not against a wall. Use Push to wall.':'overlaps '+andList(h)+'.'}</span>`).join(''):'<span class="ok">Everything fits. No piece overlaps a wall, column or the kitchen.</span>';}
@@ -684,7 +701,9 @@ svg.addEventListener('pointerdown',e=>{
  if(e.target.closest('[data-rz]')&&getItem(S.sel)){const it=getItem(S.sel),[sx,sy]=e.target.closest('[data-rz]').dataset.rz.split(',').map(Number);const a=it.rot*Math.PI/180,p0=svgPt(e),qx=p0.x-it.x,qy=p0.y-it.y;drag={mode:'rz',id:it.id,sx,sy,W0:it.w*IN,D0:it.d*IN,c0:[it.x,it.y],rot:it.rot,gx:qx*Math.cos(a)+qy*Math.sin(a)-sx*it.w*IN/2,gy:-qx*Math.sin(a)+qy*Math.cos(a)-sy*it.d*IN/2};cap();e.preventDefault();return;}
  if(e.target.closest('[data-rot]')&&getItem(S.sel)){drag={mode:'rot',id:S.sel};cap();e.preventDefault();return;}
  const g=e.target.closest('.piece');
- if(g){const id=g.dataset.id;select(id);const it=getItem(id),p=svgPt(e);drag={mode:'move',id,dx:it.x-p.x,dy:it.y-p.y};cap();e.preventDefault();return;}
+ if(g){const id=g.dataset.id;select(id);const it=getItem(id),p=svgPt(e);
+  if(it&&it.locked){drag={mode:'pan',sx:e.clientX,sy:e.clientY,vx:VB.x,vy:VB.y,moved:false,pt:e.pointerType,locked:id};cap();e.preventDefault();return;}   // a locked piece: select it, and a drag pans the plan
+  drag={mode:'move',id,dx:it.x-p.x,dy:it.y-p.y};cap();e.preventDefault();return;}
  drag={mode:'pan',sx:e.clientX,sy:e.clientY,vx:VB.x,vy:VB.y,moved:false,pt:e.pointerType};cap();
 });
 svg.addEventListener('pointermove',e=>{
@@ -698,7 +717,7 @@ svg.addEventListener('pointermove',e=>{
  else{let a=Math.atan2(p.y-it.y,p.x-it.x)*180/Math.PI+90;if(!e.altKey)a=Math.round(a/15)*15;rotateItem(it.id,a,true);}
  renderFurniture();updateEditor();fire('move',it);
 });
-const endDrag=()=>{if(!drag)return;const d=drag;drag=null;if(d.mode==='pan'){if(!d.moved){select(null);tapCheck(d);}return;}changed();};
+const endDrag=()=>{if(!drag)return;const d=drag;drag=null;if(d.mode==='pan'){if(d.locked){if(d.moved)toast('Locked in place. Untick "Lock in place" in its card to move it.');return;}if(!d.moved){select(null);tapCheck(d);}return;}changed();};
 svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
 // zoom and pan for the plan (wheel, buttons)
 let VB={x:0,y:0,w:1240,h:940};
@@ -708,13 +727,14 @@ svg.addEventListener('wheel',e=>{e.preventDefault();const p=svgPt(e),dy=Math.max
 $('zIn').onclick=()=>zoomAt(1/1.35,VB.x+VB.w/2,VB.y+VB.h/2);$('zOut').onclick=()=>zoomAt(1.35,VB.x+VB.w/2,VB.y+VB.h/2);$('zFit').onclick=()=>zoomAt(99,0,0);
 // editor inputs
 $('eName').addEventListener('input',e=>{const it=getItem(S.sel);if(it){it.name=e.target.value||'Piece';changed();}});
-for(const[id,k]of[['eW','w'],['eD','d'],['eH','h']])$(id).addEventListener('input',e=>{const it=getItem(S.sel),v=parseFloat(e.target.value);if(it&&v>0){it[k]=Math.min(v,400);changed();}});
+for(const[id,k]of[['eW','w'],['eD','d'],['eH','h']])$(id).addEventListener('input',e=>{const it=getItem(S.sel),v=parseFloat(e.target.value);if(it&&!it.locked&&v>0){it[k]=Math.min(v,400);changed();}});
 $('eC').addEventListener('input',e=>{const it=getItem(S.sel);if(it){it.color=e.target.value;changed();}});
-$('eRot').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(S.sel&&isFinite(v)){rotateItem(S.sel,v,true);changed();}});
-$('eRl').onclick=()=>{rotateItem(S.sel,-15);changed();};$('eRr').onclick=()=>{rotateItem(S.sel,15);changed();};$('eR90').onclick=()=>{rotateItem(S.sel,90);changed();};
+$('eRot').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&freeSel()){rotateItem(S.sel,v,true);changed();}});
+$('eRl').onclick=()=>{if(freeSel()){rotateItem(S.sel,-15);changed();}};$('eRr').onclick=()=>{if(freeSel()){rotateItem(S.sel,15);changed();}};$('eR90').onclick=()=>{if(freeSel()){rotateItem(S.sel,90);changed();}};
 $('eDup').onclick=()=>{const c=dupItem(S.sel);if(c){S.sel=c.id;changed();}};
-$('eDel').onclick=()=>{delItem(S.sel);changed();};
+$('eDel').onclick=()=>{if(freeSel()){delItem(S.sel);changed();}};
 addEventListener('keydown',e=>{const t=document.activeElement&&document.activeElement.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t||''))return;const it=getItem(S.sel);if(!it)return;
+ if(it.locked&&(e.key==='Delete'||e.key==='Backspace'||e.key==='r'||e.key==='R'||e.key.startsWith('Arrow'))){e.preventDefault();toast('Locked in place. Untick "Lock in place" to change it.');return;}
  if(e.key==='Delete'||e.key==='Backspace'){delItem(it.id);changed();e.preventDefault();}
  else if(e.key==='r'||e.key==='R'){rotateItem(it.id,e.shiftKey?-15:15);changed();}
  else if(e.key==='Escape'){select(null);}
@@ -1047,7 +1067,7 @@ function snapPiece(it){if(fitOf(it).length||overlapsPiece(it))return false;const
  if(moved&&(fitOf(it).length||overlapsPiece(it))){it.x=x0;it.y=y0;return false;}return moved;}
 // Push to wall: slide the piece backwards (the side its turn handle is on) until it touches whatever is behind it
 function pushToWall(it){const g=gaps(it,Infinity).find(g=>g.n[1]===-1);if(!g||!isFinite(g.d))return false;it.x+=g.dir[0]*g.d;it.y+=g.dir[1]*g.d;return true;}
-$('ePush').onclick=()=>{const it=getItem(S.sel);if(!it)return;if(pushToWall(it)){changed();toast('Pushed back until it touches.');}else toast('Nothing behind this piece to push it against.');};
+$('ePush').onclick=()=>{const it=freeSel();if(!it)return;if(pushToWall(it)){changed();toast('Pushed back until it touches.');}else toast('Nothing behind this piece to push it against.');};
 // what shows on the plan while dragging: distances to the nearest wall or piece on each side, and the size while resizing
 function drawDragUI(){const gU=$('gUI');if(!drag||!gU||!(drag.mode==='move'||drag.mode==='rz'))return;const it=getItem(drag.id);if(!it)return;const m=svg.getScreenCTM(),k=m&&m.a?1/m.a:1;
  if(drag.mode==='move')for(const g of gaps(it,10*U)){const flush=g.d<=1.2,tight=!flush&&g.d<TIGHT,col=tight?'#b7791f':'#2e2722',mx=(g.from[0]+g.to[0])/2,my=(g.from[1]+g.to[1])/2;
@@ -1073,8 +1093,8 @@ function mountDefault(it){return Math.max(6,Math.round(((MOUNT_CENTRE[it.shape]|
 function faceNearestWall(it){OBST=OBST||buildObstacles();if(gaps(it,2*U).find(g=>g.n[1]===-1))return;let best=null;
  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const d=rayDist(it.x,it.y,dx,dy,it.id,true);if(!best||d<best.d)best={d,dx,dy};}
  if(best&&isFinite(best.d))it.rot=((Math.round(Math.atan2(best.dx,-best.dy)*180/Math.PI)%360)+360)%360;}
-$('eMount').addEventListener('change',e=>{const it=getItem(S.sel);if(!it)return;if(e.target.checked){it.z=mountDefault(it);faceNearestWall(it);pushToWall(it);}else delete it.z;changed();});
-$('eZ').addEventListener('input',e=>{const it=getItem(S.sel),v=parseFloat(e.target.value);if(it&&it.z>0&&v>=0&&v<108){it.z=v;changed();}});
+$('eMount').addEventListener('change',e=>{const it=getItem(S.sel);if(!it||it.locked)return;if(e.target.checked){it.z=mountDefault(it);faceNearestWall(it);pushToWall(it);}else delete it.z;changed();});
+$('eZ').addEventListener('input',e=>{const it=getItem(S.sel),v=parseFloat(e.target.value);if(it&&!it.locked&&it.z>0&&v>=0&&v<108){it.z=v;changed();}});
 function mountExtras(it){$('eMount').checked=it.z>0;$('eZWrap').hidden=!(it.z>0);if(document.activeElement!==$('eZ'))$('eZ').value=it.z>0?fmt(it.z):'';}
 // --- the listing form: a type picker, "On the wall", and a preview of what will be added
 const SHAPE_NAMES=Object.fromEntries([...document.querySelectorAll('#lType option')].map(o=>[o.value,o.textContent.toLowerCase()]));
@@ -1086,6 +1106,55 @@ $('lLink').addEventListener('input',listingPreview);
 for(const id of['lName','lSize'])$(id).addEventListener('input',()=>{if(id==='lName'&&$('lType').value==='auto'&&WALLISH.includes(guessShape($('lName').value)))$('lWall').checked=true;listingPreview();});
 $('lType').addEventListener('change',()=>{const v=$('lType').value;if(WALLISH.includes(v))$('lWall').checked=true;else if(v!=='auto'&&v!=='mirror')$('lWall').checked=false;listingPreview();});
 $('lWall').addEventListener('change',listingPreview);
+// --- paste a store link (Nov 27): a free reader service (r.jina.ai) fetches the product page as text, since a page cannot read store sites itself
+// (browsers block it, and stores like Wayfair turn away anything that is not a person's browser); the page then finds the name, sizes, type and colours itself
+const READER='https://r.jina.ai/';
+let readerFetch=(u,o)=>fetch(u,o);   // the self-test swaps this, so it never goes online
+const COLOURS=[['off white','#ece6d8'],['off-white','#ece6d8'],['light grey','#c9c9c6'],['light gray','#c9c9c6'],['dark grey','#5d5f61'],['dark gray','#5d5f61'],['light blue','#a7bfd3'],['navy','#2c3a55'],
+ ['white','#f2f0eb'],['ivory','#ece5d6'],['cream','#ebe2cf'],['beige','#d6c6aa'],['sand','#d6c4a3'],['oatmeal','#d9cdb6'],['linen','#ddd3c0'],['taupe','#a89a8a'],['greige','#b9b0a3'],['charcoal','#3f4144'],['grey','#9a9b9a'],['gray','#9a9b9a'],
+ ['black','#262626'],['espresso','#3b2a20'],['chocolate','#5a3e2b'],['walnut','#6b4a32'],['brown','#7a5a40'],['teak','#9a6a3c'],['oak','#b88a5a'],['natural','#c9a77c'],['camel','#b08a5e'],['tan','#b08a5e'],['cognac','#9a5b34'],
+ ['rust','#a2502f'],['terracotta','#b5603f'],['orange','#d07a3a'],['burgundy','#6d2433'],['red','#a8352f'],['blush','#e2b8b2'],['pink','#e2b8b2'],['mustard','#c9a03a'],['yellow','#e0c050'],['gold','#c9a35a'],['brass','#b5964f'],
+ ['bronze','#6b4f36'],['copper','#b06c45'],['silver','#b8bcc0'],['chrome','#cfd3d6'],['sage','#a3ad8f'],['olive','#75744a'],['emerald','#2f6b4f'],['green','#6c7f5c'],['teal','#2f6e72'],['blue','#4a6a8f'],['purple','#6b4d7a'],
+ ['pandora','#e7e3dc'],['marble','#ece9e4'],['stone','#cfc8bd'],['concrete','#a9a9a5']];
+function colourOf(s){s=' '+String(s||'').toLowerCase()+' ';for(const[n,c]of COLOURS)if(new RegExp('[^a-z]'+n.replace('-','\\-')+'[^a-z]').test(s))return c;return null;}
+function readStorePage(md,url){
+ const title=((/^Title:\s*(.+)$/m.exec(md)||[])[1]||'').trim();
+ const t=(md.split(/Markdown Content:/)[1]||md).replace(/!\[[^\]]*\]\([^)]*\)/g,' ').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/\r/g,'');
+ const full=title.replace(/\s*&\s*Reviews\b.*$/i,'').replace(/\s+[|–-]\s+[^|–-]{2,40}$/,'').trim();   // drop "& Reviews - Wayfair Canada", " - IKEA CA", " | Structube"
+ let name=full;if(name.length>48){const c=name.slice(12).search(/,\s|\s(with|for)\s/i);if(c>=0)name=name.slice(0,12+c);}name=name.slice(0,80)||'Store piece';
+ // the product's own sizes, never the box's: "Overall Dimensions", plain Width, Depth and Height, or the first H x W x D
+ const noBox=s=>{const i=s.search(/(^|\n)\s*(#+\s*|[*-]\s*)?(packag|shipping (dimensions|weight))|box \d+ of/i);return i>=0?s.slice(0,i):s;},cands=[];   // only a Packaging heading or list item, not "the packaging is..." in a description
+ const ov=/Overall(?: Product)? Dimensions?\b|(^|\n)\s*Overall\s*(?=\n|:)/i.exec(t);if(ov)cands.push(noBox(t.slice(ov.index+ov[0].length,ov.index+ov[0].length+90)).replace(/\s*\|\s*|\n+/g,' ').replace(/\s+(?!(?:cm|mm|in|inches|x)\b)[A-Za-z]{2,}.*$/,''));   // just the size, not the words after it
+ const b0=t.search(/Product Dimensions|Measurements|Dimensions/i),blk=noBox(t.slice(Math.max(0,b0))),lab={};
+ for(const m of blk.matchAll(/(?:([a-z]+)[ \t]+)?\b(width|depth|height|length)\b(\s+under furniture)?\s*:?\s*(\d+(?:[.,]\d+)?)\s*(cm|mm|in\b|inches|"|”|'')/gi)){
+  if(m[3])continue;const k=m[2].toLowerCase(),pre=(m[1]||'').toLowerCase(),v=m[4].replace(',','.')+' '+(/[”']/.test(m[5])?'"':m[5]);
+  if(['','total','overall','product','outer','external'].includes(pre)){if(!lab[k])lab[k]=v;}   // a part's size (seat, armrest, footboard, mattress, drawer) is not the piece's
+  else if(k==='height'&&/back|head/.test(pre)&&!lab.backH)lab.backH=v;}   // a sofa's overall height is its back height, a bed's its headboard
+ if(lab.width||lab.length){const p=[];if(lab.width)p.push('Width: '+lab.width);if(lab.length)p.push('Length: '+lab.length);if(lab.depth)p.push('Depth: '+lab.depth);const H=lab.height||lab.backH;if(H)p.push('Height: '+H);cands.push(p.join(', '));}
+ const tri=/\d+(?:\.\d+)?\s*(?:''|"|”|in\.?|cm)?\s*[HWDL]\s*x\s*\d+(?:\.\d+)?\s*(?:''|"|”|in\.?|cm)?\s*[HWDL](?:\s*x\s*\d+(?:\.\d+)?\s*(?:''|"|”|in\.?|cm)?\s*[HWDL])?/i.exec(noBox(t));if(tri)cands.push(tri[0]);
+ let sp=null;for(const c of cands){const p=parseListing(c,full);if(p&&p.w>0&&p.d>0){sp=p;sp.sizes=c.trim().slice(0,120);break;}}
+ if(!sp)return null;sp.name=name;
+ if(sp.shape==='table'&&/Overall Shape\s*[|:\s]*Round/i.test(t))sp.shape='round';
+ const field=re=>{const m=re.exec(t);return m?t.slice(m.index+m[0].length,m.index+m[0].length+60).replace(/^[\s|:]+/,'').split(/\n|\|/)[0]:'';};
+ const main=colourOf(field(/(Upholstery|Table Top|Top|Fabric|Cover|Seat)\s+Colou?r\s*:/i))||colourOf(field(/(^|\n|\|)\s*Colou?r\s*:/i))||colourOf(full),base=colourOf(field(/(Table Base|Base|Leg|Frame)\s+Colou?r\s*:/i));
+ if(main)sp.color=main;if(base)sp.color2=base;const L=safeLink(url);if(L)sp.link=L;return sp;}
+async function readStoreLink(raw){const msg=$('lGetMsg'),url=safeLink(raw);
+ if(!url){msg.textContent='Paste the product page address. It starts with https://';msg.className='small warn';return null;}
+ const host=new URL(url).hostname.replace(/^www\./,'');msg.textContent='Reading the page from '+host+'...';msg.className='small';$('lGet').disabled=true;
+ const get=async u=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),35000);try{const r=await readerFetch(READER+u,{signal:ac.signal});if(!r.ok)throw new Error('status '+r.status);return await r.text();}finally{clearTimeout(tm);}};
+ let sp=null,err=null;   // stores sometimes hand the reader a cut-down page without the specs: ask once more (past the reader's cache) before giving up
+ for(let i=0;i<2&&!sp;i++){if(i){msg.textContent='Asking '+host+' once more...';await new Promise(res=>setTimeout(res,1200));}
+  try{sp=readStorePage(await get(i?url+(url.includes('?')?'&':'?')+'r='+Date.now():url),url);err=null;}catch(e){err=e;}}
+ $('lGet').disabled=false;
+ if(!sp){msg.textContent=err?'Could not read the page from here. Try again in a minute. (On the claude.ai copy this is blocked: use irfanaafia.com/NewHome.) Or type the sizes below.':'Read the page from '+host+' but could not find the sizes. Type them below from the store page.';msg.className='small warn';return null;}
+ if(WALLISH.includes(sp.shape))sp.z=mountDefault(sp);
+ $('lName').value=sp.name;$('lSize').value=sp.sizes;$('lType').value=[...$('lType').options].some(o=>o.value===sp.shape)?sp.shape:'auto';$('lWall').checked=sp.z>0;listingPreview();
+ const it=addPiece(sp);msg.textContent=`Added ${sp.name}: ${fmt(sp.w)} wide × ${fmt(sp.d)} deep × ${fmt(sp.h)} high in, as ${SHAPE_NAMES[sp.shape]||sp.shape}, from ${host}. Not right? Change it in its card, or Undo.`;msg.className='small ok';
+ toast('Added from '+host+'. Drag it into place.');return it;}
+$('lGet').onclick=()=>readStoreLink($('lLink').value);
+$('lLink').addEventListener('paste',()=>setTimeout(()=>{if(/^\s*https:\/\//.test($('lLink').value))readStoreLink($('lLink').value);},0));
+$('lLink').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();readStoreLink($('lLink').value);}});
+
 
 // ===== Self-test (open the page with #selftest) =====
 const TESTS=[];const T=(name,fn)=>TESTS.push({name,fn});
@@ -1382,6 +1451,75 @@ T('the coat closet is open, with a rod and a shelf',async()=>{const r={};
  const low=hit(3),mid=hit(5.5);r.seesTheBackWall=!!low&&low.point.x*U>770;r.seesTheRod=!!mid&&!!mid.object.userData.rod;
  r.noPanelIn3D=!panel;r.rodAndShelf=rod&&shelf;r.header=header;show2D();
  return okR(r,6,'no front on the coat closet: from the hall you see the back wall, and the rod at 5.5 ft; a header over the opening; a shelf above the rod');});
+T('the Lights slider and lamps light the room',async()=>{if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};
+ const saved=[sunDoy,sunMin],L0=roomLight,snap=serialize(),r={};let det='';
+ try{const R=T3.renderer,gl=R.getContext(),cam=T3.camera,px=new Uint8Array(4);R.setPixelRatio(1);R.setSize(800,600,false);cam.aspect=800/600;cam.updateProjectionMatrix();   // fixed picture size
+  setView3D('top');setWalls('full');T3.controls.update();cam.updateMatrixWorld();
+  const lum=(x,y)=>{R.render(T3.scene,cam);const v=new THREE.Vector3(x/U,.02,y/U).project(cam);let s=0;
+   for(const[dx,dy]of[[0,0],[2,0],[-2,0],[0,2],[0,-2]]){gl.readPixels(Math.floor((v.x+1)/2*gl.drawingBufferWidth)+dx,Math.floor((v.y+1)/2*gl.drawingBufferHeight)+dy,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);s+=.2126*px[0]+.7152*px[1]+.0722*px[2];}return s/5;};
+  const shown=o=>{for(let p=o;p;p=p.parent)if(p.visible===false)return false;return o.material.colorWrite!==false&&!o.material.transparent;};
+  const seen=(x,y)=>{const p=new THREE.Vector3(x/U,.02,y/U),d=p.clone().sub(cam.position),h=new THREE.Raycaster(cam.position.clone(),d.clone().normalize()).intersectObjects(T3.scene.children,true).find(i=>i.object.isMesh&&shown(i.object));return!!h&&h.distance>d.length()-.3;};
+  S.items=[];S.sel=null;changed();sunMin=0;applySun();   // midnight: no sun
+  setRoomLight(0,true);const dark=lum(615,600);setRoomLight(1,true);const full=lum(615,600);setRoomLight(.5,true);const half=lum(615,600);
+  r.sliderBrightens=full>dark+80&&half>dark+20&&half<full;
+  setRoomLight(0,true);const bathDark=lum(560,290);
+  const lamp=addPiece(specNamed('Floor lamp'),[560,600]);S.sel=null;changed();const e=T3.map.get(lamp.id),L=e&&e.g.userData.light;
+  r.lampHasALight=!!L&&L.isPointLight&&L.castShadow&&Math.abs(L.position.y-e.g.userData.lampY)<1e-6&&T3.lamps.lit===1;
+  const lit=lum(615,600);r.lampLightsTheFloor=lit>dark+25;
+  moveItem(lamp.id,560,372);changed();const bathLamp=lum(560,290),near=lum(560,420);   // the lamp 1.2 ft from the bathroom wall, on the living side
+  r.wallsBlockLampLight=seen(560,290)&&Math.abs(bathLamp-bathDark)<6&&near>dark+10;
+  det=`floor at night ${dark.toFixed(0)}, half ${half.toFixed(0)}, full ${full.toFixed(0)}, by a lamp ${lit.toFixed(0)}; bathroom floor behind the wall ${bathDark.toFixed(0)} without and ${bathLamp.toFixed(0)} with the lamp (0 to 255)`;
+  for(let i=0;i<5;i++)addPiece(specNamed('Floor lamp'),[480+i*40,640]);S.sel=null;changed();let pl=0;T3.furn.traverse(o=>{if(o.isPointLight)pl++;});
+  r.fourLampsAtMost=pl===LAMP_MAX&&T3.lamps.n===6&&T3.lamps.lit===LAMP_MAX;
+  r.shadowsOnlyOnChange=!R.shadowMap.autoUpdate;
+  const sl=$('lightR');sl.value='70';sl.dispatchEvent(new Event('input'));
+  r.sliderWorksAndSaves=roomLight===.7&&$('lightLbl').textContent==='70%'&&localStorage.getItem(subKey('bay832-light'))==='0.7'&&subKey('bay832-light')!=='bay832-light';
+  sl.value='0';sl.dispatchEvent(new Event('input'));r.zeroIsDaylight=roomLight===0&&$('lightLbl').textContent==='Daylight only';
+ }finally{T3.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));resize3D();[sunDoy,sunMin]=saved;setRoomLight(L0,true);loadLayout(snap);changed();setView3D('orbit');applySun();show2D();}
+ const o=okR(r,8,det);if(!o.ok)o.detail+=' ('+det+')';return o;});
+T('lock a piece in place',()=>{const snap=serialize(),r={};
+ try{S.items=[];S.sel=null;changed();const it=addPiece(specNamed('Sofa'),[560,560]);select(it.id);
+  $('eLock').checked=true;$('eLock').dispatchEvent(new Event('change'));
+  r.locks=it.locked===true&&LOCKS.every(id=>$(id).disabled)&&!$('eName').disabled&&!$('eC').disabled&&!$('eLockNote').hidden;
+  r.padlockNoHandles=!svg.querySelector('[data-rot]')&&!svg.querySelector('[data-rz]')&&svg.querySelectorAll('.lockmark').length===1;
+  const m=svg.getScreenCTM(),sx=m.a*it.x+m.c*it.y+m.e,sy=m.b*it.x+m.d*it.y+m.f,x0=it.x,y0=it.y,body=svg.querySelector(`.piece[data-id="${it.id}"] .body`);
+  const ev=(t,x,y)=>new PointerEvent(t,{bubbles:true,clientX:x,clientY:y,pointerId:5,isPrimary:true,pointerType:'mouse',button:0});
+  body.dispatchEvent(ev('pointerdown',sx,sy));svg.dispatchEvent(ev('pointermove',sx+60,sy+30));svg.dispatchEvent(ev('pointerup',sx+60,sy+30));
+  r.dragDoesNotMove=it.x===x0&&it.y===y0&&S.sel===it.id;
+  document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
+  for(const key of['ArrowRight','r','Delete'])dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));r.keysDoNothing=!!getItem(it.id)&&it.x===x0&&it.rot===0;
+  $('eDel').click();$('eRr').click();$('ePush').click();r.buttonsDoNothing=!!getItem(it.id)&&it.rot===0&&it.y===y0;
+  const back=parseLayout(serialize()).find(i=>i.id===it.id);r.saves=!!back&&back.locked===true;
+  $('eDup').click();const c=getItem(S.sel);r.copyIsFree=!!c&&c.id!==it.id&&!c.locked;
+  select(it.id);$('eLock').checked=false;$('eLock').dispatchEvent(new Event('change'));
+  r.unlocks=!it.locked&&!$('eW').disabled&&!!svg.querySelector('[data-rot]')&&!svg.querySelector('.lockmark')&&!('locked' in parseLayout(serialize()).find(i=>i.id===it.id));
+ }finally{loadLayout(snap);changed();}
+ return okR(r,8,'a locked piece shows a padlock, has no handles, ignores drags, keys and buttons, saves as locked; a copy is free; unticking frees it');});
+T('a locked piece stays put in 3D',async()=>{if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};const snap=serialize();
+ try{S.items=[];S.sel=null;changed();const it=addPiece(specNamed('Side table'),[560,560]);it.locked=true;S.sel=null;changed();setView3D('top');T3.controls.update();T3.camera.updateMatrixWorld();
+  const v=new THREE.Vector3(it.x/U,it.h/24,it.y/U).project(T3.camera),rc=T3.renderer.domElement.getBoundingClientRect(),cx=rc.left+(v.x+1)/2*rc.width,cy=rc.top+(1-v.y)/2*rc.height,x0=it.x;
+  const ev=(t,x,y)=>new PointerEvent(t,{bubbles:true,clientX:x,clientY:y,pointerId:3,isPrimary:true,pointerType:'mouse',button:0});
+  T3.controls.enabled=false;T3.renderer.domElement.dispatchEvent(ev('pointerdown',cx,cy));const sel=S.sel===it.id;window.dispatchEvent(ev('pointermove',cx+40,cy));window.dispatchEvent(ev('pointerup',cx+40,cy));T3.controls.enabled=true;
+  return{ok:sel&&it.x===x0,detail:sel?(it.x===x0?'selected, did not move':'moved'):'not selected'};
+ }finally{loadLayout(snap);changed();setView3D('orbit');show2D();}});
+T('paste a store link: the page reads the product by itself',async()=>{const r={},snap=serialize(),f0=readerFetch;
+ // short samples in the shape the reader service returns (Wayfair, IKEA and Structube pages, Nov 27); the check never goes online
+ const WF="Title: POVISON Modern Sintered Stone Round Dining Table with U-shaped Leg, Seats 4 to 6, Kitchen Table for Living Room & Reviews - Wayfair Canada\n\nURL Source: https://www.wayfair.ca/x.html\n\nMarkdown Content:\nTable Top Colour:\n\nPandora\n\n![Image 16: Black](https://assets.wfcdn.com/a.jpg)\n\nTable Base Colour:\n\nBronze\n\nSize:\n\n29.5”H x 59”L x 59”W\n\nOverall Dimensions\n\n29.5'' H X 59'' W X 59'' D\n\nOverall Product Weight\n\n239 lb.\n\nOverall Shape\n\nRound\n";
+ const IK="Title: GLOSTAD loveseat, Knisa dark gray  - IKEA CA\n\nMarkdown Content:\nOverview Product details Measurements\n\nEasy to bring home. The packaging is about 115 cm long, 65 cm wide.\n\nMeasurements\n\n*   Armrest height 57 cm (22 1/2 \")\n*   Depth 78 cm (30 3/4 \")\n*   Height under furniture 23 cm (9 \")\n*   Backrest height 68 cm (26 3/4 \")\n*   Seat depth 54 cm (21 1/4 \")\n*   Seat height 41 cm (16 1/8 \")\n*   Seat width 114 cm (44 7/8 \")\n*   Width 121 cm (47 5/8 \")\n\n*   Packaging\n\n*   Width:67 cm (26 ¼ \")\n*   Height:21 cm (8 ¼ \")\n*   Length:118 cm (46 ½ \")\n";
+ const ST="Title: ANDAL modern contemporary 3-seater sofa | Structube\n\nMarkdown Content:\nColour: Beige i\n\n### Product Dimensions\n\nWidth: 217 cm (85\")   | Height: 66 cm (26\")   | Depth: 97 cm (38\")\n\n### Packaging Dimensions\n\nBox 1 of 1   | Width: 216 cm (85.0\")   | Height: 66 cm (26.0\")   | Depth: 97 cm (38.2\")\n";
+ const near=(a,b)=>Math.abs(a-b)<.15,URL1='https://www.wayfair.ca/furniture/pdp/povison-c114351123.html?piid=1645316377%2C1645316378&auctionId=x';
+ const a=readStorePage(WF,URL1);r.wayfair=!!a&&a.name==='POVISON Modern Sintered Stone Round Dining Table'&&a.shape==='round'&&a.w===59&&a.d===59&&a.h===29.5&&a.color==='#e7e3dc'&&a.color2==='#6b4f36'&&a.sizes==="29.5'' H X 59'' W X 59'' D"&&/piid=/.test(a.link)&&!/auctionId/.test(a.link);
+ const b=readStorePage(IK,'https://www.ikea.com/ca/en/p/glostad-loveseat-knisa-dark-gray-70489011/');r.ikea=!!b&&b.shape==='sofa'&&near(b.w,47.6)&&near(b.d,30.7)&&near(b.h,26.8)&&b.color==='#5d5f61'&&b.name==='GLOSTAD loveseat, Knisa dark gray';
+ const c=readStorePage(ST,'https://www.structube.com/en_ca/andal');r.structube=!!c&&c.shape==='sofa'&&near(c.w,85.4)&&near(c.d,38.2)&&near(c.h,26)&&c.color==='#d6c6aa'&&c.name==='ANDAL modern contemporary 3-seater sofa';
+ const BD="Title: GLADSTAD upholstered bed frame, Kabusa light gray, Queen  - IKEA CA\n\nMarkdown Content:\nMeasurements\n\n*   Length 213 cm (83 7/8 \")\n*   Width 159 cm (62 5/8 \")\n*   Footboard height 33 cm (13 \")\n*   Headboard height 95 cm (37 3/8 \")\n*   Mattress length 202 cm (79 1/2 \")\n*   Mattress width 152 cm (59 7/8 \")\n\n*   Packaging\n\n*   Width:65 cm (25 ½ \")\n";
+ const d=readStorePage(BD,'https://www.ikea.com/ca/en/p/gladstad');r.ikeaBed=!!d&&d.shape==='bed'&&near(d.w,62.6)&&near(d.d,83.9)&&near(d.h,37.4)&&guessShape('Dresser with mirror')==='cabinet'&&guessShape('Black gallery frame')==='frame';
+ r.noSizesNoPiece=readStorePage('Title: Gift card\n\nMarkdown Content:\nNo sizes on this page.','https://example.com/gift')===null;
+ try{S.items=[];S.sel=null;changed();readerFetch=async()=>({ok:true,text:async()=>WF});$('lLink').value=URL1;$('lGet').click();
+  const t0=performance.now();while(!S.items.length&&performance.now()-t0<3000)await new Promise(res=>setTimeout(res,30));const it=S.items[0];
+  r.addsByItself=!!it&&it.shape==='round'&&it.w===59&&it.color2==='#6b4f36'&&!!it.link&&S.sel===it.id&&/Added POVISON/.test($('lGetMsg').textContent)&&$('lName').value===it.name;
+  let calls=0;readerFetch=async()=>{calls++;throw new TypeError('blocked');};$('lGet').click();const t1=performance.now();while(!/irfanaafia/.test($('lGetMsg').textContent)&&performance.now()-t1<4000)await new Promise(res=>setTimeout(res,50));r.failureExplains=calls===2&&S.items.length===1&&/irfanaafia\.com\/NewHome/.test($('lGetMsg').textContent);
+ }finally{readerFetch=f0;$('lLink').value='';$('lGetMsg').textContent='';$('lName').value='';$('lSize').value='';$('lType').value='auto';$('lWall').checked=false;listingPreview();loadLayout(snap);changed();}
+ return okR(r,7,'Wayfair, IKEA (a loveseat and a bed) and Structube pages give the right name, size, type and colours (never the box size); a pasted link adds the piece by itself; a blocked page explains what to do');});
 T('double-click the plan to stand there in 3D',async()=>{const r={},snap=serialize();
  try{S.items=[];S.sel=null;changed();const m=svg.getScreenCTM();svg.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,clientX:m.a*700+m.e,clientY:m.d*650+m.f}));
   const t0=performance.now();while(!(T3&&T3.walk&&S.view==='3d'&&!T3.anim)&&performance.now()-t0<8000){finishAnim();await new Promise(res=>setTimeout(res,50));}
@@ -1429,7 +1567,7 @@ function woodTexture(){const c=document.createElement('canvas');c.width=c.height
 function build3D(OrbitControls){
  const host=$('view3d');host.textContent='';
  const renderer=new THREE.WebGLRenderer({antialias:true});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  host.appendChild(renderer.domElement);
  const scene=new THREE.Scene();scene.background=new THREE.Color('#dfe7ec');
  const camera=new THREE.PerspectiveCamera(50,1,.1,600);
@@ -1594,7 +1732,7 @@ function build3D(OrbitControls){
  const floorAt=e=>{setRay(e);const p=new THREE.Vector3();return ray.ray.intersectPlane(floorPlane,p)?p:null;};
  let d3=null,down=null;
  host.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;const id=pick(e);
-  if(id){select(id);const it=getItem(id),p=floorAt(e);if(it&&p){d3={id,dx:it.x-p.x*U,dy:it.y-p.z*U};e.preventDefault();e.stopPropagation();}}else down={x:e.clientX,y:e.clientY};},{capture:true});
+  if(id){select(id);const it=getItem(id),p=floorAt(e);if(it&&p&&!it.locked){d3={id,dx:it.x-p.x*U,dy:it.y-p.z*U};e.preventDefault();e.stopPropagation();}}else down={x:e.clientX,y:e.clientY};},{capture:true});
  addEventListener('pointermove',e=>{if(!d3)return;const p=floorAt(e);if(!p)return;moveItem(d3.id,p.x*U+d3.dx,p.z*U+d3.dy);sync3D();updateEditor();});
  // a click on the floor (or on a wall, which means just in front of it) walks there
  const floorPick=e=>{setRay(e);const tg=[];scene.traverse(o=>{if(!o.isMesh)return;for(let p=o;p;p=p.parent)if(p.visible===false||p===furn||p===shade)return;if(o.material.colorWrite===false||o.material.transparent)return;tg.push(o);});
@@ -1628,7 +1766,9 @@ function build3DPiece(it){
   case'mirror':box(x0,z0,x1,z1,0,H,dk);box(x0+.08,z1,x1-.08,z1+.01,.1,H-.1,mk('#dfe8ec',{roughness:.1,metalness:.4}));break;
   case'tv':{box(x0,z0,x1,z1,0,H,m);const tw=Math.min(W,48.4/12);box(-.4,z0+D*.3,.4,z0+D*.6,H,H+.15,black);box(-tw/2,z0+D*.4,tw/2,z0+D*.4+1.5/12,H+.15,H+.15+28/12,black);break;}
   case'rug':{const me=box(x0,z0,x1,z1,.012,.012+Math.min(H,.06),m);me.castShadow=false;break;}
-  case'lamp':{const r=Math.min(W,D)/2;cyl(0,0,r*.6,r*.6,0,.08,dk);cyl(0,0,.03,.03,0,H-.8,dk);cyl(0,0,r*.7,r,H-1,H,mk('#f3ead8',{emissive:'#3a3020'}));break;}
+  case'lamp':{const r=Math.min(W,D)/2,sh=Math.min(1,H*.35);cyl(0,0,r*.6,r*.6,0,.08,dk);cyl(0,0,.03,.03,0,H-sh*.8,dk).castShadow=false;
+   const shade=new THREE.Mesh(new THREE.CylinderGeometry(r*.7,r,sh,28,1,true),mk('#f3ead8',{emissive:'#ffcf8a',emissiveIntensity:.6,side:THREE.DoubleSide}));shade.position.set(0,H-sh/2,0);shade.castShadow=true;g.add(shade);   // open top and bottom: light goes up and down, the shade glows
+   const bulb=new THREE.Mesh(new THREE.SphereGeometry(Math.min(.12,r*.3),12,8),new THREE.MeshBasicMaterial({color:'#fff3dc'}));bulb.position.set(0,H-sh*.55,0);g.add(bulb);g.userData.lampY=H-sh*.55;break;}
   case'plant':{const r=Math.min(W,D)/2,ph=Math.min(H*.32,1.4),fh=Math.max(H-ph,.2);cyl(0,0,r*.55,r*.42,0,ph,mk('#a8724f'));const f=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),m);f.scale.y=fh/(2*r);f.position.set(0,ph+fh/2,0);f.castShadow=f.receiveShadow=true;g.add(f);break;}
   case'cattree':box(x0,z0,x1,z1,0,.15,m);cyl(x0+W*.35,z0+D*.35,.18,.18,0,H,lt);cyl(x1-W*.3,z1-D*.3,.15,.15,0,H*.55,lt);box(x0+W*.05,z0+D*.05,x0+W*.75,z0+D*.75,H-.1,H,m);box(x1-W*.6,z1-D*.6,x1,z1,H*.5,H*.55,m);break;
   case'flat':box(x0,z0,x1,z1,0,H,black);box(x0+.03,z1,x1-.03,z1+.008,.03,H-.03,mk('#0d0f11',{roughness:.12,metalness:.3}));break;
@@ -1639,11 +1779,17 @@ function build3DPiece(it){
  }
  return g;
 }
-function sync3D(){if(!T3)return;const{map,furn}=T3,seen=new Set();
+// lamp light: warm, about a 60 W bulb's pool in this scene's units; up to four lamps light the room (each costs six shadow views)
+const LAMP_MAX=4,LAMP_I=45,LAMP_RANGE=16;
+function lampLights(){if(!T3)return;let n=0,lit=0;for(const it of S.items){const e=T3.map.get(it.id);if(!e)continue;const isLamp=it.shape==='lamp'&&e.g.userData.lampY!=null,want=isLamp&&n<LAMP_MAX;if(isLamp)n++;let L=e.g.userData.light;
+ if(want&&!L){L=new THREE.PointLight(0xffc68a,LAMP_I,LAMP_RANGE,2);L.position.set(0,e.g.userData.lampY,0);L.castShadow=true;L.shadow.mapSize.set(512,512);Object.assign(L.shadow.camera,{near:.15,far:LAMP_RANGE});L.shadow.bias=-.01;L.shadow.normalBias=.09;L.shadow.radius=3;e.g.add(L);e.g.userData.light=L;}
+ else if(!want&&L){e.g.remove(L);L.dispose();delete e.g.userData.light;L=null;}if(L)lit++;}T3.lamps={n,lit};}
+function sync3D(){if(!T3)return;const{map,furn}=T3,seen=new Set();T3.renderer.shadowMap.needsUpdate=true;
  for(const it of S.items){seen.add(it.id);const sig=[it.shape,it.w,it.d,it.h,it.color].join('|');let e=map.get(it.id);
-  if(!e||e.sig!==sig){if(e){furn.remove(e.g);dispose(e.g);}const g=build3DPiece(it);g.userData.id=it.id;furn.add(g);e={g,sig};map.set(it.id,e);}
+  if(!e||e.sig!==sig){if(e){furn.remove(e.g);if(e.g.userData.light)e.g.userData.light.dispose();dispose(e.g);}const g=build3DPiece(it);g.userData.id=it.id;furn.add(g);e={g,sig};map.set(it.id,e);}
   e.g.position.set(it.x/U,(it.z||0)/12,it.y/U);e.g.rotation.y=-it.rot*Math.PI/180;}
- for(const[id,e]of map)if(!seen.has(id)){furn.remove(e.g);dispose(e.g);map.delete(id);}
+ for(const[id,e]of map)if(!seen.has(id)){furn.remove(e.g);if(e.g.userData.light)e.g.userData.light.dispose();dispose(e.g);map.delete(id);}
+ lampLights();
  if(T3.selLine){const l=T3.selLine;if(l.parent)l.parent.remove(l);l.geometry.dispose();l.material.dispose();T3.selLine=null;}
  const it=getItem(S.sel),e=it&&map.get(it.id);
  if(e){const W=it.w/12+.12,D=it.d/12+.12,H=Math.max(it.h/12,.05)+.05,geo=new THREE.EdgesGeometry(new THREE.BoxGeometry(W,H,D));geo.translate(0,H/2,0);
@@ -1658,7 +1804,7 @@ function setView3D(n){if(!T3)return;const v=VIEWS[n]||VIEWS.orbit,cam=T3.camera,
  T3.anim=null;if(v.eye){setWalls('full');walkSetup(true);const e=new THREE.Vector3(v.eye[0]/U,EYE,v.eye[1]/U),l=new THREE.Vector3(v.look[0]/U,4.6,v.look[1]/U),d=l.sub(e).normalize();cam.position.copy(e);c.target.copy(e).add(d.multiplyScalar(.05));cam.fov=62;LAST_SPOT={x:v.eye[0],y:v.eye[1],yaw:Math.atan2(d.z,d.x)};drawWalkMarker();}
  else{walkSetup(false);const k=Math.max(1.15,1.6/(cam.aspect||1));c.target.set(...v.tgt);cam.position.set(...v.pos).sub(c.target).multiplyScalar(k).add(c.target);cam.fov=50;}
  cam.updateProjectionMatrix();c.update();document.querySelectorAll('#ctl3d [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===n));}
-function setWalls(mode){if(!T3)return;const low=mode==='low';T3.tall.scale.y=low?1/3:1;T3.upper.visible=!low;T3.shade.visible=low;$('wFull').classList.toggle('on',!low);$('wLow').classList.toggle('on',low);}
+function setWalls(mode){if(!T3)return;const low=mode==='low';T3.renderer.shadowMap.needsUpdate=true;T3.tall.scale.y=low?1/3:1;T3.upper.visible=!low;T3.shade.visible=low;$('wFull').classList.toggle('on',!low);$('wLow').classList.toggle('on',low);}
 open3D=async()=>{
  S.view='3d';$('plan2d').hidden=true;$('view3d').hidden=false;$('b3d').classList.add('on');$('b2d').classList.remove('on');fire('view');
  try{if(!T3){loading3D=loading3D||load3D();await loading3D;resize3D();setView3D('orbit');}resize3D();sync3D();startLoop();return true;}
@@ -1778,14 +1924,20 @@ function drawSun2D(s){const g=$('gSun');if(!g)return;g.textContent='';
  for(let i=0;i<8;i++){const a=i*Math.PI/4;el('line',{x1:sx+Math.cos(a)*22,y1:sy+Math.sin(a)*22,x2:sx+Math.cos(a)*30,y2:sy+Math.sin(a)*30,stroke:'#e2a52a','stroke-width':3},g);}
  el('circle',{class:'sun2d',cx:sx,cy:sy,r:17,fill:'#f7c948',stroke:'#e2a52a','stroke-width':3},g);
  txt(Math.max(130,Math.min(1110,sx)),sy+(dy>0?-38:50),`${fmtTime(s.min)}: ${s.alt.toFixed(0)}° high, from ${compass(s.bearing)}`,st,g);}
-function light3D(s){if(!T3)return;const{sun,hemi,amb,scene,placeSun}=T3,a=s.alt,day=smooth(-6,8,a),k=smooth(0,25,a);
+// the Lights slider (Nov 27): 0 = daylight only, 1 = full light, every surface evenly lit in its true colours, day or night; saved per browser
+let roomLight=0;
+function lightLoad(){try{const v=parseFloat(localStorage.getItem(subKey('bay832-light')));roomLight=isFinite(v)?Math.min(1,Math.max(0,v)):0;}catch(e){roomLight=0;}}
+function setRoomLight(v,noSave){roomLight=Math.min(1,Math.max(0,+v||0));const r=$('lightR');if(document.activeElement!==r)r.value=Math.round(roomLight*100);
+ $('lightLbl').textContent=roomLight<=0?'Daylight only':roomLight>=1?'Full':Math.round(roomLight*100)+'%';if(!noSave)try{localStorage.setItem(subKey('bay832-light'),String(roomLight));}catch(e){}if(T3)light3D(sunState());}
+$('lightR').addEventListener('input',e=>setRoomLight(+e.target.value/100));
+function light3D(s){if(!T3)return;T3.renderer.shadowMap.needsUpdate=true;const{sun,hemi,amb,scene,placeSun}=T3,a=s.alt,day=smooth(-6,8,a),k=smooth(0,25,a);
  if(a>0){placeSun(s.bearing,Math.max(a,1.5));sun.intensity=2.8*smooth(0,5,a);sun.color.setRGB(1,.7+.27*k,.45+.5*k,THREE.SRGBColorSpace);}else sun.intensity=0;
- hemi.intensity=.07+1.0*day;amb.intensity=.05+.2*day;
+ const L=roomLight;hemi.intensity=(.07+1.0*day)*(1-L)+3.0*L;amb.intensity=(.05+.2*day)*(1-L)+.8*L;T3.mats.bulb.emissiveIntensity=.3+1.5*L;
  const night=[.08,.1,.15],dusk=[.93,.74,.58],sky=[.87,.91,.93],m=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t),c=a<=0?m(night,dusk,day):m(dusk,sky,k);
  scene.background.setRGB(c[0],c[1],c[2],THREE.SRGBColorSpace);}
 function stopPlay(){clearInterval(playT);playT=null;$('sPlay').textContent='▶ Play the day';}
 function initSun(){const now=new Date(),start=Date.UTC(now.getFullYear(),0,1);sunDoy=Math.min(364,Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-start)/864e5));sunMin=now.getHours()*60+now.getMinutes();
- try{const n=parseFloat(localStorage.getItem('bay832-north'));if(isFinite(n)&&Math.abs(n)<=30)northOff=n;}catch(e){}
+ try{const n=parseFloat(localStorage.getItem('bay832-north'));if(isFinite(n)&&Math.abs(n)<=30)northOff=n;}catch(e){}lightLoad();setRoomLight(roomLight,true);
  if(sunState().alt<=0)sunMin=720;
  $('sDay').value=sunDoy;$('sTime').value=sunMin;$('sNorth').value=northOff;$('sNorthLbl').textContent=(northOff>0?'+':'')+northOff+'°';drawNorth();applySun();}
 $('sDay').addEventListener('input',e=>{sunDoy=+e.target.value;applySun();});
@@ -1827,13 +1979,13 @@ T('sunlight reaches the floor only through the glass',async()=>{if(!(await open3
  const ok=away.length>0&&r.full[0]===0&&r.low[0]===0&&r.full[1]>20&&r.low[1]>20;
  return{ok,detail:`Jun 21 at ${away.map(fmtTime).join(', ')} (sun behind the glass): floor spots in sun ${r.full[0]} with full walls, ${r.low[0]} with low walls; Dec 21 at 10 am: ${r.full[1]} and ${r.low[1]} spots in sun`};});
 T('sun patches show on the floor in the 3D picture',async()=>{if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};
- const saved=[sunDoy,sunMin,northOff],lum={wood:[[],[]],carpet:[[],[]]};northOff=0;
+ const saved=[sunDoy,sunMin,northOff],lum={wood:[[],[]],carpet:[[],[]]},L0=roomLight;northOff=0;roomLight=0;
  try{const R0=T3.renderer;R0.setPixelRatio(1);R0.setSize(800,600,false);T3.camera.aspect=800/600;T3.camera.updateProjectionMatrix();   // fixed picture size: the result must not depend on the window or the page layout
   setView3D('top');setWalls('low');T3.furn.visible=false;sunDoy=354;sunMin=600;applySun();const inSun=sunTester();
   const R=T3.renderer,gl=R.getContext(),cam=T3.camera,px=new Uint8Array(4);T3.controls.update();R.render(T3.scene,cam);
   for(const[x,y,f]of floorSpots(16)){if(!lum[f])continue;const v=new THREE.Vector3(x/U,.02,y/U).project(cam);if(Math.abs(v.x)>.98||Math.abs(v.y)>.98)continue;
    gl.readPixels(Math.floor((v.x+1)/2*gl.drawingBufferWidth),Math.floor((v.y+1)/2*gl.drawingBufferHeight),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);lum[f][inSun(x,y)?0:1].push(.2126*px[0]+.7152*px[1]+.0722*px[2]);}
- }finally{T3.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));resize3D();T3.furn.visible=true;setWalls('full');setView3D('orbit');[sunDoy,sunMin,northOff]=saved;applySun();show2D();}
+ }finally{T3.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));resize3D();T3.furn.visible=true;setWalls('full');setView3D('orbit');[sunDoy,sunMin,northOff]=saved;roomLight=L0;applySun();show2D();}
  const avg=a=>a.reduce((p,q)=>p+q,0)/(a.length||1),out=Object.entries(lum).map(([f,[a,b]])=>({f,n:[a.length,b.length],k:avg(a)/(avg(b)||1)}));
  return{ok:out.every(o=>o.n[0]>=8&&o.n[1]>=8&&o.k>=1.12),detail:'Dec 21 at 10 am, 800 x 600 picture, sunny floor vs shaded floor: '+out.map(o=>`${o.f} ${o.k.toFixed(3)} times as bright (${o.n[0]} sunny, ${o.n[1]} shaded spots)`).join('; ')};});
 T('the starting 3D view shows the whole suite',async()=>{if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};setView3D('orbit');T3.camera.updateMatrixWorld();
