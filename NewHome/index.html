@@ -1533,6 +1533,7 @@ T('shared versions with Aafia (with a stand-in for Firebase)',async()=>{const r=
   await shareStart();localA=localStorage.getItem(layoutKey('A'));await wait(()=>fk.store.v3&&!SH.first);
   r.makesThreeVersions=VERS.every(v=>fk.store[v]&&fk.store[v].items.length===1)&&$('laySel').options.length===3&&$('laySel').options[0].textContent==='Version 1'&&!$('shareChip').hidden&&$('layNew').hidden;
   addPiece(specNamed('Floor lamp'),[470,575]);await wait(()=>fk.store.v1.items.length===2);r.savesAsYouGo=fk.store.v1.items.length===2&&fk.store.v1.byName==='Irfan'&&fk.store.v2.items.length===1;
+  await new Promise(res=>setTimeout(res,120));r.ownSaveNotLoadedBack=/Saved for both of you/.test($('saveNote').textContent)&&fk.writes()===4;
   await new Promise(res=>setTimeout(res,80));const w=fk.writes();
   fk.remote('v1',{items:[...fk.store.v1.items,{id:'t9',name:'Round table',shape:'round',w:42,d:42,h:30,rot:0,color:'#9a7b58',x:700,y:700}],byName:'Aafia',by:'u2'});
   await wait(()=>S.items.length===3);await new Promise(res=>setTimeout(res,150));r.seesAafiasChange=S.items.length===3&&!!getItem('t9')&&/Aafia changed Version 1/.test($('toast').textContent)&&fk.writes()===w;
@@ -1544,7 +1545,7 @@ T('shared versions with Aafia (with a stand-in for Firebase)',async()=>{const r=
   await wait(()=>!SH,2000);r.notOnTheListExplains=!SH&&/isn.t on the list/.test($('toast').textContent);
   r.onlyOnTheWebsite=$('shareBtn').hidden===!SHARE_HOST;
  }finally{if(SH)await shareStop(true);shareBackend=b0;SHARE_DELAY=d0;META=JSON.parse(m0);storeKey=k0;layUI();shareUI();loadLayout(snap);changed();histReset();}
- return okR(r,9,'three shared versions are made from the layout on screen, changes save as you go, the other person’s change shows up with their name, switching and renaming work for both, your own layouts stay untouched, signing out goes back, an account not on the list is told so');});
+ return okR(r,10,'three shared versions are made from the layout on screen, changes save as you go, the other person’s change shows up with their name, switching and renaming work for both, your own layouts stay untouched, signing out goes back, an account not on the list is told so');});
 T('double-click the plan to stand there in 3D',async()=>{const r={},snap=serialize();
  try{S.items=[];S.sel=null;changed();const m=svg.getScreenCTM();svg.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,clientX:m.a*700+m.e,clientY:m.d*650+m.f}));
   const t0=performance.now();while(!(T3&&T3.walk&&S.view==='3d'&&!T3.anim)&&performance.now()-t0<8000){finishAnim();await new Promise(res=>setTimeout(res,50));}
@@ -2039,7 +2040,7 @@ async function firebaseBackend(){
   write:(id,data)=>F.setDoc(F.doc(col,id),{...data,updatedAt:F.serverTimestamp()},{merge:true})};}
 const loadShareBackend=()=>shareLoading=shareLoading||firebaseBackend().then(b=>shareBackend=b).catch(e=>{shareLoading=null;throw e;});
 const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'Someone';
-const itemsNow=()=>JSON.parse(serialize()).items,sameItems=a=>JSON.stringify(a||[])===JSON.stringify(itemsNow());
+const itemsNow=()=>JSON.parse(serialize()).items,normItems=a=>JSON.stringify(parseLayout(JSON.stringify({items:a||[]}))),sameItems=a=>normItems(a)===normItems(itemsNow());   // Firestore returns fields in its own order: compare in one fixed order
 function shareNote(t,warn){const n=$('saveNote');n.textContent=t;n.classList.toggle('warn',!!warn);n.classList.add('show');clearTimeout(savedT);if(!/\.\.\.$/.test(t))savedT=setTimeout(()=>n.classList.remove('show'),2200);}
 async function shareStart(){if(SH)return;const u=shareBackend.user();if(!u)return;save();
  SH={user:u,docs:{},cur:'v1',timer:null,first:true,meta:JSON.parse(JSON.stringify(META)),key:storeKey};
@@ -2056,7 +2057,7 @@ function shareSnap(list){if(!SH)return;for(const d of list)SH.docs[d.id]=d.data;
  if(d.data.by!==SH.user.uid)toast(firstName(d.data.byName)+' changed '+(d.data.name||'this version')+'.');}
 function shareShow(v){if(!SH||!VERS.includes(v))return;shareFlush();SH.cur=v;storeKey=subKey('bay832-shared-'+v);try{localStorage.setItem(subKey('bay832-shared-cur'),v);}catch(e){}
  applyingRemote=true;try{S.items=parseLayout(JSON.stringify({items:(SH.docs[v]&&SH.docs[v].items)||[]}));S.sel=null;renderFurniture();updateEditor();updateFit();fire('change');fire('select');histReset();}finally{applyingRemote=false;}layUI();}
-function shareFlush(){if(!SH||!SH.timer)return;clearTimeout(SH.timer);SH.timer=null;const items=itemsNow(),d=SH.docs[SH.cur]||{};if(JSON.stringify(d.items||[])===JSON.stringify(items))return;
+function shareFlush(){if(!SH||!SH.timer)return;clearTimeout(SH.timer);SH.timer=null;const items=itemsNow(),d=SH.docs[SH.cur]||{};if(normItems(d.items)===normItems(items))return;
  SH.docs[SH.cur]={...d,items};shareWrite(SH.cur,{items,name:d.name||'Version',by:SH.user.uid,byName:firstName(SH.user.name)});}
 function shareWrite(id,data){shareNote('Saving for both of you...');Promise.resolve().then(()=>shareBackend.write(id,data)).then(()=>{if(SH)shareNote('Saved for both of you');}).catch(shareErr);}
 function shareErr(e){const c=e&&e.code||'';console.warn('shared versions',e);
@@ -2077,7 +2078,8 @@ $('shareOut').onclick=()=>{$('layMenu').hidden=true;shareStop().then(()=>toast('
 if(SHARE_HOST&&!/selftest|sample/.test(location.hash)){shareUI();const go=()=>loadShareBackend().then(async()=>{await shareBackend.ready();if(localStorage.getItem(subKey('bay832-shared-on'))==='1'){if(shareBackend.user())await shareStart();else localStorage.removeItem(subKey('bay832-shared-on'));}}).catch(e=>console.warn('sign-in library',e));
  if(localStorage.getItem(subKey('bay832-shared-on'))==='1')go();else setTimeout(go,2500);}
 // stand-in for Firebase in the self-test: the same calls, kept in memory, never online
-function fakeShareBackend(deny){const store={},subs=[];let n=0;const emit=()=>{const list=Object.entries(store).map(([id,data])=>({id,data:JSON.parse(JSON.stringify(data)),pending:false}));for(const f of subs)setTimeout(()=>f(list),0);};
+function fakeShareBackend(deny){const store={},subs=[];let n=0;const sortKeys=o=>Array.isArray(o)?o.map(sortKeys):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,sortKeys(o[k])])):o;
+ const emit=()=>{const list=Object.entries(store).map(([id,data])=>({id,data:sortKeys(JSON.parse(JSON.stringify(data))),pending:false}));for(const f of subs)setTimeout(()=>f(list),0);};
  return{store,writes:()=>n,user:()=>({uid:'u1',name:'Irfan Imran'}),ready:async()=>{},signIn:async()=>({uid:'u1',name:'Irfan Imran'}),signOut:async()=>{},
   watch:cb=>{subs.push(cb);emit();return()=>{subs.length=0;};},
   write:async(id,data)=>{if(deny){const e=new Error('denied');e.code='permission-denied';throw e;}n++;store[id]={...(store[id]||{}),...JSON.parse(JSON.stringify(data))};emit();},
