@@ -477,7 +477,7 @@ const VIBE=[
 CAT.push({group:'Decor and Zeze',items:VIBE});
 // pieces that open up (Nov 28): stand-ins sized like common store pieces; alt is the opened size
 const OPENS=[
- {name:'Drop-leaf island, opens into a table for 4',shape:'table',w:47,d:24,h:36,color:'#efe9df',color2:'#c19a6b',style:'island',alt:{w:47,d:44}},
+ {name:'Island that lowers into a table for 4',shape:'table',w:47,d:24,h:36,color:'#efe9df',color2:'#c19a6b',style:'island',alt:{w:47,d:44,h:30}},
  {name:'Round table that opens to an oval, 42 to 58 in',shape:'round',w:42,d:42,h:30,color:'#b88a5a',color2:'#2a2522',alt:{w:58,d:42}}];
 CAT.push({group:'Opens up',items:OPENS});
 
@@ -493,7 +493,7 @@ function newItem(spec,x,y){return{id:uid(),name:spec.name,shape:SHAPES.includes(
 // optional fields (Nov 27): link, the store page a piece came from (https only, tracking bits removed); color2, the legs or base
 const HEX=/^#[0-9a-f]{6}$/i;
 function safeLink(u){try{const x=new URL(String(u||'').trim());if(x.protocol!=='https:')return'';for(const k of[...x.searchParams.keys()])if(/^(utm_.*|auctionid|trackingid|adtypeid|gclid|fbclid|l|ref|refid|clickid)$/i.test(k))x.searchParams.delete(k);x.hash='';const s=x.toString();return s.length<=600?s:'';}catch(e){return'';}}
-function extraFields(o){const L=safeLink(o.link),st=cleanStyle(o.style);return{...(L?{link:L}:{}),...(HEX.test(o.color2||'')?{color2:o.color2}:{}),...(o.locked===true?{locked:true}:{}),...(st?{style:st}:{}),...(o.alt&&+o.alt.w>0&&+o.alt.w<=240&&+o.alt.d>0&&+o.alt.d<=240?{alt:{w:+o.alt.w,d:+o.alt.d}}:{}),...(o.opened===true?{opened:true}:{})};}
+function extraFields(o){const L=safeLink(o.link),st=cleanStyle(o.style);return{...(L?{link:L}:{}),...(HEX.test(o.color2||'')?{color2:o.color2}:{}),...(o.locked===true?{locked:true}:{}),...(st?{style:st}:{}),...(o.alt&&+o.alt.w>0&&+o.alt.w<=240&&+o.alt.d>0&&+o.alt.d<=240?{alt:{w:+o.alt.w,d:+o.alt.d,...(+o.alt.h>0&&+o.alt.h<=120?{h:+o.alt.h}:{})}}:{}),...(o.opened===true?{opened:true}:{})};}
 function moveItem(id,x,y){const it=getItem(id);if(it){it.x=x;it.y=y;}return it;}
 function rotateItem(id,deg,abs){const it=getItem(id);if(it)it.rot=Math.round((((abs?deg:it.rot+deg)%360)+360)%360*10)/10;return it;}
 function resizeItem(id,w,d,h){const it=getItem(id);if(!it)return;if(w>0)it.w=w;if(d>0)it.d=d;if(h>0)it.h=h;return it;}
@@ -887,10 +887,10 @@ function updateEditor(){const it=getItem(S.sel);$('selNone').hidden=!!it;$('selE
 // locking (Nov 27): a locked piece stays where it is; name and colour can still change
 const LOCKS=['eW','eD','eH','eRot','eRl','eRr','eR90','ePush','eDel','eMount','eZ'];
 // pieces that open up (Nov 28): alt holds the other size; opening swaps them. An island's base stays put: the leaf opens toward its front
-function toggleOpen(it){if(!it||!it.alt||it.locked)return false;const ow=it.w,od=it.d;it.w=it.alt.w;it.d=it.alt.d;it.alt={w:ow,d:od};if(it.opened)delete it.opened;else it.opened=true;
- if(styleOf(it).has('island')){const sh=(it.d-od)/2*IN,a=it.rot*Math.PI/180;it.x+=-Math.sin(a)*sh;it.y+=Math.cos(a)*sh;}return true;}
+function toggleOpen(it){if(!it||!it.alt||it.locked)return false;const a=it.alt,old={w:it.w,d:it.d,...(a.h?{h:it.h}:{})};it.w=a.w;it.d=a.d;if(a.h)it.h=a.h;it.alt=old;if(it.opened)delete it.opened;else it.opened=true;
+ if(styleOf(it).has('island')){const sh=(it.d-old.d)/2*IN,an=it.rot*Math.PI/180;it.x+=-Math.sin(an)*sh;it.y+=Math.cos(an)*sh;}return true;}
 function openExtras(it){const has=!!it.alt;$('eOpenRow').hidden=!has;$('eOpenNote').hidden=!has;if(!has)return;$('eOpen').checked=!!it.opened;$('eOpen').disabled=!!it.locked;
- $('eOpenNote').textContent=it.opened?`Open: ${fmt(it.w)} x ${fmt(it.d)} in. Closed: ${fmt(it.alt.w)} x ${fmt(it.alt.d)} in.`:`Closed: ${fmt(it.w)} x ${fmt(it.d)} in. Opens to ${fmt(it.alt.w)} x ${fmt(it.alt.d)} in.`;}
+ const hh=x=>x.h?`, ${fmt(x.h)} in high`:'';$('eOpenNote').textContent=it.opened?`Open: ${fmt(it.w)} x ${fmt(it.d)} in${hh(it.alt.h?it:{})}. Closed: ${fmt(it.alt.w)} x ${fmt(it.alt.d)} in${hh(it.alt)}.`:`Closed: ${fmt(it.w)} x ${fmt(it.d)} in${hh(it.alt.h?it:{})}. Opens to ${fmt(it.alt.w)} x ${fmt(it.alt.d)} in${hh(it.alt)}.`;}
 $('eOpen').addEventListener('change',()=>{const it=getItem(S.sel);if(it&&toggleOpen(it)){changed();toast(it.opened?'Opened up. Check the walkways around it.':'Closed again.');}else updateEditor();});
 function lockExtras(it){const L=!!it.locked;$('eLock').checked=L;$('eLockNote').hidden=!L;for(const id of LOCKS)$(id).disabled=L;}
 const freeSel=()=>{const it=getItem(S.sel);if(it&&it.locked){toast('Locked in place. Untick "Lock in place" to change it.');return null;}return it;};
@@ -1540,7 +1540,7 @@ T('named layouts',()=>{const snap=serialize(),r={};
  }finally{META={cur:'A',list:[{id:'A',name:'Layout A'}]};storeKey=baseKey;layMetaSave();layUI();loadLayout(snap);changed();histReset();}
  return okR(r,8,'new, switch, duplicate, rename, delete; Layout A keeps the old key, so old layouts load');});
 T('ready-made layouts: many, all clear of doors, paths and blinds; look without keeping, keep one',()=>{const snap=serialize(),r={},det=[];
- try{const btns=document.querySelectorAll('#readyList [data-ready]');r.many=READY.length>=11&&btns.length===READY.length;det.push(READY.length+' layouts');
+ try{const btns=document.querySelectorAll('#readyList [data-ready]');r.many=READY.length>=9&&btns.length===READY.length;det.push(READY.length+' layouts');
   const bad=[];READY.forEach((Rd,k)=>{for(const it of readyItems(k)){if(!specNamed(it.name))bad.push(Rd.name+': '+it.name+' is not in the catalogue');const f=fitOf(it);if(f.length)bad.push(Rd.name+': '+it.name+' '+f.join(','));}});
   r.everyPieceFits=!bad.length;if(bad.length)det.push(bad.slice(0,3).join('; '));
   // nothing within 8.5 in of the glass (the blinds), nor in a doorway, a door's swing, a closet front, the balcony door, the kitchen work strip or the hall opening
@@ -1905,13 +1905,13 @@ T('real-looking pieces: beds, chairs, cabinets, rugs, lamps, plants, art, mirror
  const o=okR(r,11,det.join('; '));if(!o.ok)o.detail+=' ('+det.join('; ')+')';return o;});
 T('pieces that open up: the island and the oval table',async()=>{const snap=serialize(),r={};
  try{S.items=[];changed();const back=it=>{const a=it.rot*Math.PI/180;return[it.x+Math.sin(a)*it.d*IN/2,it.y-Math.cos(a)*it.d*IN/2];};
-  const isl=addPiece(specNamed('Drop-leaf island, opens into a table for 4'));isl.rot=90;moveItem(isl.id,600,450);changed();const b0=back(isl);select(isl.id);
+  const isl=addPiece(specNamed('Island that lowers into a table for 4'));isl.rot=90;moveItem(isl.id,600,450);changed();const b0=back(isl);select(isl.id);
   r.cardOffersIt=!$('eOpenRow').hidden&&!$('eOpen').checked;
   $('eOpen').checked=true;$('eOpen').dispatchEvent(new Event('change'));const b1=back(isl);
-  r.opensToATable=isl.opened===true&&isl.d===44&&isl.alt.d===24&&Math.hypot(b1[0]-b0[0],b1[1]-b0[1])<.01;
+  r.opensToATable=isl.opened===true&&isl.d===44&&isl.h===30&&isl.alt.d===24&&isl.alt.h===36&&Math.hypot(b1[0]-b0[0],b1[1]-b0[1])<.01;
   r.savesOpen=/"opened":true/.test(serialize())&&parseLayout(serialize()).find(i=>i.name===isl.name).alt.d===24;
   if(await open3D()){sync3D();const e=T3.map.get(isl.id),bx=new THREE.Box3().setFromObject(e.g),sz=new THREE.Vector3();bx.getSize(sz);r.leafLiesFlat=Math.abs(Math.max(sz.x,sz.z)*12-47)<2&&Math.abs(Math.min(sz.x,sz.z)*12-44)<2;}else r.leafLiesFlat=true;
-  select(isl.id);$('eOpen').checked=false;$('eOpen').dispatchEvent(new Event('change'));const b2=back(isl);r.closesBack=!isl.opened&&isl.d===24&&Math.hypot(b2[0]-b0[0],b2[1]-b0[1])<.01;
+  select(isl.id);$('eOpen').checked=false;$('eOpen').dispatchEvent(new Event('change'));const b2=back(isl);r.closesBack=!isl.opened&&isl.d===24&&isl.h===36&&Math.hypot(b2[0]-b0[0],b2[1]-b0[1])<.01;
   const tb=addPiece(specNamed('Round table that opens to an oval, 42 to 58 in'));select(tb.id);$('eOpen').checked=true;$('eOpen').dispatchEvent(new Event('change'));
   r.tableOpensToOval=tb.w===58&&tb.d===42&&!!svg.querySelector(`.piece[data-id="${tb.id}"] ellipse.body`);
   const so=addPiece(specNamed('Sofa'));select(so.id);r.othersHaveNoToggle=$('eOpenRow').hidden;
@@ -2359,15 +2359,15 @@ function build3DPiece(it){
   const scr=rbx(-lw/2,0,lw/2,.03,0,ld*.95,lap,.01);scr.rotation.x=-.25;scr.position.set(0,H+.03+ld*.46,z1-ld-.12);
   if(W>2.4){cyl(x1-.35,z0+.3,.13,.1,H,H+.28,mk('#d9cbb5'),14);const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.2,1),mk('#5f8a4a',{roughness:.9}));bush.position.set(x1-.35,H+.45,z0+.3);g.add(bush);}
   return g;}
- if(it.shape==='table'&&st.has('island')){const base=mk(it.color,{roughness:.6}),topM=mk(it.color2||'#c9a77c',{roughness:.45,map:woodTex()}),dark=mk('#2a2522',{roughness:.5}),t=.12,
-   cl=it.alt?Math.min(it.d,it.alt.d)/12:D,open=!!it.alt&&it.d>it.alt.d,bz1=z0+cl;
-  rbx(x0+.22,z0+.08,x1-.22,bz1-.06,.26,H-t,base,.03);
-  for(const[x,z]of[[x0+.3,z0+.16],[x1-.3,z0+.16],[x0+.3,bz1-.14],[x1-.3,bz1-.14]]){cyl(x,z,.03,.03,.12,.26,dark,8);const wh=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.06,14),dark);wh.rotation.z=Math.PI/2;wh.position.set(x,.09,z);g.add(wh);}
-  const dw=(W-.44-.03)/2;for(let i=0;i<2;i++){const a=x0+.22+i*(dw+.03);rbx(a,bz1-.09,a+dw,bz1-.05,.32,H-t-.08,mk(shade(it.color,.04),{roughness:.5}),.015);
-   const kn=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),mk('#b5964f',{metalness:.7,roughness:.3}));kn.position.set(i?a+.12:a+dw-.12,H*.62,bz1-.03);g.add(kn);}
+ if(it.shape==='table'&&st.has('island')){const topM=mk(it.color2||'#c9a77c',{roughness:.45,map:woodTex()}),panel=mk(it.color,{roughness:.6}),dark=mk('#2a2522',{roughness:.45,metalness:.4}),t=.12,
+   cl=it.alt?Math.min(it.d,it.alt.d)/12:D,open=!!it.alt&&it.d>it.alt.d,bz1=z0+cl,colH=H-t;
+  // two lift columns (they shorten when it lowers to table height), a low shelf with woven baskets, the top; the leaf hangs down closed and lies flat open
+  for(const s of[-1,1]){const x=s*(W/2-.28);rbx(x-.12,z0+.15,x+.12,bz1-.15,0,.06,dark,.02);rbx(x-.07,z0+cl*.35,x+.07,z0+cl*.65,.06,colH,dark,.015);rbx(x-.16,z0+.12,x+.16,bz1-.12,colH-.18,colH,panel,.02);}
+  rbx(x0+.4,z0+.2,x1-.4,bz1-.2,.5,.58,panel,.02);
+  for(const s of[-1,1]){const bx=s*W*.17;rbx(bx-.38,z0+.28,bx+.38,bz1-.28,.58,.98,mk('#c9a77c',{roughness:.9,map:fabricTex('weave').map}),.06);}
   rbx(x0,z0,x1,bz1,H-t,H,topM,.02);
-  if(open){rbx(x0,bz1,x1,z1,H-t,H,topM,.02);for(const x of[x0+.22,x1-.22])cyl(x,z1-.22,.035,.035,0,H-t,dark,8);}
-  else{const L=it.alt?Math.min(H-t-.4,(it.alt.d-it.d)/12):1.2;rbx(x0+.02,bz1,x1-.02,bz1+.07,H-t-L,H-t,topM,.02);}
+  if(open){rbx(x0,bz1,x1,z1,H-t,H,topM,.02);for(const x of[x0+.2,x1-.2])cyl(x,z1-.2,.035,.03,0,H-t,dark,8);}
+  else{const L=it.alt?Math.min(H-t-1.05,(it.alt.d-it.d)/12):1.2;rbx(x0+.02,bz1,x1-.02,bz1+.07,H-t-L,H-t,topM,.02);}
   return g;}
  if(it.shape==='rug'){const pat=st.has('checker')?'checker':st.has('wavy')?'wavy':st.has('jute')?'jute':'plain',mat=mk('#ffffff',{roughness:1,map:rugTex(pat,it.color,it.color2||shade(it.color,-.4),W,D)});
   const me=rbx(x0,z0,x1,z1,.012,.012+Math.min(H,.06),mat,.02,false);return g;}
@@ -2815,15 +2815,17 @@ const READY=[
   ["Nightstand",121.4,56,0,{"style": "styled accent-butter"}],
   ["East Urban writing desk",291,58,0],
   ["Office chair",291,118,180]]},
- {name:"Island kitchen, olive and rust",arr:"Island kitchen",palette:"warm",note:"Island kitchen (olive and rust): no dining table; a drop-leaf island by the kitchen with 2 stools opens into a table for 4. Stools have about a foot behind them.",items:[
+ {name:"Island kitchen, olive and rust",arr:"Island kitchen",palette:"warm",note:"Island kitchen (olive and rust): no separate dining table. The island by the kitchen is set for dinner: lowered to table height with its leaf open, 4 dining chairs. Tap it and untick Opened up to raise it back to a 36 in counter for cooking.",items:[
   ["TV on the wall, 65 in",490.7,338.7,0,{"z": 25.5}],
   ["Wayfair Cloud Sectional (Aafia's ideal look)",445.1,521.3,180,{"style": "accent-rust"}],
   ["Ivy Bronx Juleon acrylic coffee table",496.7,439.4,0],
-  ["Drop-leaf island, opens into a table for 4",623.1,655.7,90],
-  ["Bar stool",572.3,627.7,0],
-  ["Bar stool",572.3,683.7,0],
+  ["Island that lowers into a table for 4",616.2,630,90,{"w": 47, "d": 44, "h": 30, "alt": {"w": 47, "d": 24, "h": 36}, "opened": true}],
+  ["Corrigan leather dining chair",540.8,620,270],
+  ["Corrigan leather dining chair",540.8,676,270],
+  ["Corrigan leather dining chair",610.2,551,0],
+  ["Corrigan leather dining chair",610.2,709,180],
   ["Checkerboard rug 5 x 8",497.1,480,90],
-  ["Paper lantern floor lamp",640,545,0],
+  ["Paper lantern floor lamp",665,505,0],
   ["Crewkerne cat tree, 53 in",425,660,90],
   ["Cat bowls on a mat",495,764,0],
   ["Steel litter box, extra large",756.3,193.2,90],
@@ -2839,15 +2841,17 @@ const READY=[
   ["Nightstand",121.4,56,0,{"style": "styled accent-rust"}],
   ["East Urban writing desk",291,58,0],
   ["Office chair",291,118,180]]},
- {name:"Island kitchen, pastel",arr:"Island kitchen",palette:"pastel",note:"Island kitchen (pastel): no dining table; a drop-leaf island by the kitchen with 2 stools opens into a table for 4. Stools have about a foot behind them.",items:[
+ {name:"Island kitchen, pastel",arr:"Island kitchen",palette:"pastel",note:"Island kitchen (pastel): no separate dining table. The island by the kitchen is set for dinner: lowered to table height with its leaf open, 4 dining chairs. Tap it and untick Opened up to raise it back to a 36 in counter for cooking.",items:[
   ["TV on the wall, 65 in",490.7,338.7,0,{"z": 25.5}],
   ["Wayfair Cloud Sectional (Aafia's ideal look)",445.1,521.3,180,{"style": "accent-pink"}],
   ["Ivy Bronx Juleon acrylic coffee table",496.7,439.4,0],
-  ["Drop-leaf island, opens into a table for 4",623.1,655.7,90],
-  ["Bar stool",572.3,627.7,0],
-  ["Bar stool",572.3,683.7,0],
+  ["Island that lowers into a table for 4",616.2,630,90,{"w": 47, "d": 44, "h": 30, "alt": {"w": 47, "d": 24, "h": 36}, "opened": true}],
+  ["Corrigan leather dining chair",540.8,620,270],
+  ["Corrigan leather dining chair",540.8,676,270],
+  ["Corrigan leather dining chair",610.2,551,0],
+  ["Corrigan leather dining chair",610.2,709,180],
   ["Checkerboard rug 5 x 8",497.1,480,90,{"color": "#f7efe3", "color2": "#f1d27a"}],
-  ["Paper lantern floor lamp",640,545,0],
+  ["Paper lantern floor lamp",665,505,0],
   ["Crewkerne cat tree, 53 in",425,660,90],
   ["Cat bowls on a mat",495,764,0],
   ["Steel litter box, extra large",756.3,193.2,90],
@@ -2862,55 +2866,8 @@ const READY=[
   ["Single bed",193,126.6,0,{"style": "accent-butter"}],
   ["Nightstand",121.4,56,0,{"style": "styled accent-butter"}],
   ["East Urban writing desk",291,58,0],
-  ["Office chair",291,118,180]]},
- {name:"Bigger L, island by the windows, olive and rust",arr:"Bigger L, island by the windows",palette:"warm",note:"Bigger L, island by the windows (olive and rust): a 112 in deep-seat L (a stand-in: shop to this size) and a drop-leaf island along the windows by the balcony door with 2 stools.",items:[
-  ["TV on the wall, 65 in",521.9,338.7,0,{"z": 25.5}],
-  ["Deep-seat L sectional, olive (stand-in)",476.3,518.4,180,{"style": "accent-rust"}],
-  ["Ivy Bronx Juleon acrylic coffee table",527.9,446.8,0],
-  ["Drop-leaf island, opens into a table for 4",616.4,721.9,180],
-  ["Bar stool",588.4,671.1,0],
-  ["Bar stool",644.4,671.1,0],
-  ["Checkerboard rug 5 x 8",528.3,480,90],
-  ["Paper lantern floor lamp",640,545,0],
-  ["Crewkerne cat tree, 53 in",425,660,90],
-  ["Cat bowls on a mat",495,764,0],
-  ["Steel litter box, extra large",756.3,193.2,90],
-  ["Print: leaf cut-outs 24 x 36",330,337.2,0,{"z": 39}],
-  ["Print: our place 16 x 20",737,337,0,{"z": 47}],
-  ["Print: sun arches 24 x 30",1192,648,90,{"z": 50}],
-  ["Print: wavy stripes 18 x 24",291,37.8,0,{"z": 48, "style": "art-2 accent-mustard"}],
-  ["Wavy wall mirror 22 x 36",607.6,210,270,{"z": 30}],
-  ["Queen bed",1097.4,648,90,{"style": "accent-rust"}],
-  ["Paloma 2-drawer nightstand",1174.2,545.2,90,{"style": "styled accent-mustard"}],
-  ["Paloma 2-drawer nightstand",1174.2,750.8,90,{"style": "styled accent-mustard"}],
-  ["Single bed",193,126.6,0,{"style": "accent-olive"}],
-  ["Nightstand",121.4,56,0,{"style": "styled accent-rust"}],
-  ["East Urban writing desk",291,58,0],
-  ["Office chair",291,118,180]]},
- {name:"Bigger L, island by the windows, pastel",arr:"Bigger L, island by the windows",palette:"pastel",note:"Bigger L, island by the windows (pastel): a 112 in deep-seat L (a stand-in: shop to this size) and a drop-leaf island along the windows by the balcony door with 2 stools.",items:[
-  ["TV on the wall, 65 in",521.9,338.7,0,{"z": 25.5}],
-  ["Deep-seat L sectional, olive (stand-in)",476.3,518.4,180,{"style": "accent-pink"}],
-  ["Ivy Bronx Juleon acrylic coffee table",527.9,446.8,0],
-  ["Drop-leaf island, opens into a table for 4",616.4,721.9,180],
-  ["Bar stool",588.4,671.1,0],
-  ["Bar stool",644.4,671.1,0],
-  ["Checkerboard rug 5 x 8",528.3,480,90,{"color": "#f7efe3", "color2": "#f1d27a"}],
-  ["Paper lantern floor lamp",640,545,0],
-  ["Crewkerne cat tree, 53 in",425,660,90],
-  ["Cat bowls on a mat",495,764,0],
-  ["Steel litter box, extra large",756.3,193.2,90],
-  ["Squiggle neon light",335,337,0,{"z": 52}],
-  ["Print: checker sun 16 x 20",737,337,0,{"z": 47}],
-  ["Print: tulips 18 x 24",1192,648,90,{"z": 52, "style": "art-5 accent-pink"}],
-  ["Print: wavy stripes 18 x 24",291,37.8,0,{"z": 48, "style": "art-2 accent-pink"}],
-  ["Wavy wall mirror 22 x 36",607.6,210,270,{"z": 30, "color": "#f2b8c6"}],
-  ["Queen bed",1097.4,648,90,{"style": "accent-sage"}],
-  ["Paloma 2-drawer nightstand",1174.2,545.2,90,{"style": "styled accent-pink"}],
-  ["Paloma 2-drawer nightstand",1174.2,750.8,90,{"style": "styled accent-pink"}],
-  ["Single bed",193,126.6,0,{"style": "accent-butter"}],
-  ["Nightstand",121.4,56,0,{"style": "styled accent-butter"}],
-  ["East Urban writing desk",291,58,0],
-  ["Office chair",291,118,180]]}];
+  ["Office chair",291,118,180]]}
+];
 function readyItems(k){return READY[k].items.map(([n,x,y,rot,ex])=>{const it=newItem(specNamed(n),x,y);it.rot=rot||0;if(ex)Object.assign(it,ex);return it;});}
 // look without keeping: the layout on screen is saved first, the preview saves to its own key (never your layouts or the shared versions), and Back brings yours back
 let PREVIEW=null;
