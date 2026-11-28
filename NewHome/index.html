@@ -256,6 +256,9 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
   <section>
    <h2>This layout as text</h2>
    <div class="row"><button id="bCopy">Copy layout as text</button><button id="bPasteOpen">Paste a layout</button><button id="bSample">Try a sample layout</button><button id="bClear" class="danger">Clear all</button></div>
+   <p class="small" style="margin:10px 0 4px"><b>Ready-made layouts</b></p>
+   <div class="row" id="readyRow"><button data-ready="0">Movie nights</button><button data-ready="1">Sunset lounge</button><button data-ready="2">Dinner parties</button></div>
+   <p class="small" style="margin:4px 0 0">Three checked layouts: walkways, doorways, chair room and the blinds all clear. Each opens as a new layout, so your own layouts stay as they are.</p>
    <div id="pasteBox" hidden style="margin-top:6px">
     <textarea id="pasteTxt" placeholder="Paste layout text here"></textarea>
     <div class="row" style="margin-top:4px"><button id="bPaste" class="primary">Load this layout</button><button id="bPasteCancel">Cancel</button></div>
@@ -1434,6 +1437,19 @@ T('named layouts',()=>{const snap=serialize(),r={};
   r.listOwnKey=subKey('bay832-layouts')!=='bay832-layouts'&&!!localStorage.getItem(subKey('bay832-layouts'))&&META.list.length===a0;
  }finally{META={cur:'A',list:[{id:'A',name:'Layout A'}]};storeKey=baseKey;layMetaSave();layUI();loadLayout(snap);changed();histReset();}
  return okR(r,8,'new, switch, duplicate, rename, delete; Layout A keeps the old key, so old layouts load');});
+T('ready-made layouts: three, every piece fits, each opens as a new layout',()=>{const snap=serialize(),r={},det=[];
+ try{r.three=READY.length===3&&document.querySelectorAll('#readyRow [data-ready]').length===3;
+  const bad=[];READY.forEach((R,k)=>{for(const it of readyItems(k)){if(!specNamed(it.name))bad.push(R.name+': '+it.name+' is not in the catalogue');const f=fitOf(it);if(f.length)bad.push(R.name+': '+it.name+' '+f.join(','));}});
+  r.everyPieceFits=!bad.length;if(bad.length)det.push(bad.slice(0,3).join('; '));
+  // nothing within 8.5 in of the glass, where the vertical blinds hang (rugs aside)
+  const near=new Set();READY.forEach((R,k)=>{for(const it of readyItems(k)){if(it.shape==='rug'||it.z>0)continue;for(const P of footPolys(it,0))for(const[x,y]of P)for(const g of GEO.glass)if(distSeg(x,y,g.a,g.b)<8.5*IN-1)near.add(R.name+': '+it.name);}});
+  r.clearOfTheBlinds=!near.size;if(near.size)det.push('near the glass: '+[...near].slice(0,3).join(', '));
+  S.items=[];changed();addPiece(specNamed('Sofa'));const n0=META.list.length;
+  $('readyRow').querySelector('[data-ready="2"]').click();
+  r.opensAsNew=META.list.length===n0+1&&layName()==='Dinner parties'&&S.items.length===READY[2].items.length&&S.items.some(it=>/POVISON/.test(it.name));
+  laySwitch('A');r.yoursUntouched=S.items.length===1&&S.items[0].name==='Sofa';
+ }finally{META={cur:'A',list:[{id:'A',name:'Layout A'}]};storeKey=baseKey;layMetaSave();layUI();loadLayout(snap);changed();histReset();}
+ return okR(r,5,det.join('; ')||'three layouts, every piece fits and clears the blinds, each opens as a new layout, yours stay as they are');});
 T('phone layout puts the card, sun controls and layouts in the sheet',()=>{const was=PHONE_LAYOUT,r={};
  try{placeForScreen(true);r.card=$('selEdit').parentElement.id==='paneSel';r.sun=$('sunBar').parentElement.id==='paneSun'&&!$('sunBar').hidden;r.layouts=$('layBox').parentElement.id==='paneTools';
   showPane('sel',true);r.opens=$('panel').classList.contains('open')&&!$('paneSel').hidden;
@@ -2420,6 +2436,68 @@ T('the starting 3D view shows the whole suite',async()=>{if(!(await open3D()))re
 function sampleLayout(){const put=(n,x,y,rot)=>{const it=newItem(specNamed(n),x,y);it.rot=rot||0;return it;};
  return[put('Wrought Studio Hogle U-shaped',560,520),put('TV stand with 55 in TV',560,770,180),put('Round table',705,720),put('Queen bed',1060,603),put('Nightstand',960,530),put('Double bed',250,132),put('Desk',300,280),put('Plant',800,760)];}
 $('bSample').onclick=()=>{const go=()=>{S.items=sampleLayout();S.sel=null;changed();};if(!S.items.length)go();else twoTap($('bSample'),'Try a sample layout',go);};
+// ===== Ready-made layouts (Nov 28): three layouts placed and checked against design-guide clearances (doorways and their swings, closet fronts,
+// the balcony door, the kitchen work strip, the vertical blinds, a route to every room and seat). Each opens as a new layout, so nothing is overwritten;
+// when signed in to the shared versions, it replaces the version on screen after a second tap (Undo brings it back).
+const READY=[
+ {name:'Movie nights',note:"Movie nights: the cloud sectional faces a 65 in TV on the wall; the 46 in table sits by the balcony door. Measure the 29 in walk past the table on Dec 15.",items:[
+  ['TV on the wall, 65 in',490,338.7,0,{z:25.5}],
+  ["Wayfair Cloud Sectional (Aafia's ideal look)",442,527.7,180],
+  ['Winchester oval coffee table',494,441.1,0],
+  ['Rug 60 x 96',494,480,90],
+  ['George Oliver round table, 46 in',616,650,0],
+  ['Corrigan leather dining chair',539.4,663.5,260.0],
+  ['Corrigan leather dining chair',642.6,576.9,20.0],
+  ['Corrigan leather dining chair',666.0,709.6,140.0],
+  ['Floor lamp',338,432,0],
+  ['Plant',418,676,0],
+  ['Queen bed',1097.4,648,90],
+  ['Paloma 2-drawer nightstand',1174.2,545.2,90],
+  ['Paloma 2-drawer nightstand',1174.2,750.8,90],
+  ['Single bed',193,126.6,0],
+  ['Nightstand',121.4,56,0],
+  ['East Urban writing desk',291,58,0],
+  ['Office chair',291,118,180]]},
+ {name:'Sunset lounge',note:"Sunset lounge: a loveseat faces the long window, with the TV on a low stand by the glass; the 46 in table sits by the balcony door.",items:[
+  ['TV stand with 55 in TV',341.1,577.3,245],
+  ['Loveseat',527.1,489.7,65],
+  ['Winchester oval coffee table',427.7,536.5,65],
+  ['Monty rug, 7 ft 10 x 10 ft',471.8,515.7,65],
+  ['George Oliver round table, 46 in',596.2,661.5,0],
+  ['Corrigan leather dining chair',649.2,718.4,137.0],
+  ['Corrigan leather dining chair',520.4,679.0,257.0],
+  ['Corrigan leather dining chair',618.9,587.1,17.0],
+  ['Plant',418,676,0],
+  ['Queen bed',1097.4,648,90],
+  ['Paloma 2-drawer nightstand',1174.2,545.2,90],
+  ['Paloma 2-drawer nightstand',1174.2,750.8,90],
+  ['Single bed',193,126.6,0],
+  ['Nightstand',121.4,56,0],
+  ['East Urban writing desk',291,58,0],
+  ['Office chair',291,118,180]]},
+ {name:'Dinner parties',note:"Dinner parties: the 59 in stone table with three chairs (pull up a fourth for guests), and a loveseat and boucle armchair facing a 65 in TV.",items:[
+  ['TV on the wall, 65 in',490,338.7,0,{z:25.5}],
+  ['Loveseat',409.3,572.2,180],
+  ['Winchester oval coffee table',409.3,462.3,0],
+  ['Lodell boucle armchair',567.3,462.3,90],
+  ['Rug 60 x 96',440,482,90],
+  ['POVISON round stone table, 59 in',596.2,632.1,0],
+  ['Corrigan leather dining chair',656.2,703.6,140.0],
+  ['Corrigan leather dining chair',504.3,648.3,260.0],
+  ['Corrigan leather dining chair',628.1,544.4,20.0],
+  ['Queen bed',1097.4,648,90],
+  ['Paloma 2-drawer nightstand',1174.2,545.2,90],
+  ['Paloma 2-drawer nightstand',1174.2,750.8,90],
+  ['Single bed',193,126.6,0],
+  ['Nightstand',121.4,56,0],
+  ['East Urban writing desk',291,58,0],
+  ['Office chair',291,118,180]]}];
+function readyItems(k){return READY[k].items.map(([n,x,y,rot,ex])=>{const it=newItem(specNamed(n),x,y);it.rot=rot||0;if(ex)Object.assign(it,ex);return it;});}
+function openReady(k){const R=READY[k];if(!R)return false;
+ if(SH){S.items=readyItems(k);S.sel=null;changed();toast(R.name+' is now in '+layName()+' for both of you. Undo brings back what was there.');return true;}
+ if(!layAdd(false))return false;layRename(R.name);S.items=readyItems(k);S.sel=null;changed();histReset();toast(R.note);return true;}
+document.querySelectorAll('#readyRow [data-ready]').forEach(b=>{const k=+b.dataset.ready,label=b.textContent;b.title=READY[k].note;
+ b.onclick=()=>{if(SH)twoTap(b,label,()=>openReady(k));else openReady(k);};});
 
 // ===== Shared versions (Nov 27): on irfanaafia.com, Irfan and Aafia sign in with Google and share three versions kept in Firebase (Firestore),
 // saved as you go and updated live on the other person's screen. Firestore rules allow only their two Google accounts. Signing out brings back this device's own layouts, untouched.
