@@ -318,6 +318,7 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
   <div class="row"><button id="ePush" title="Slide it back until it touches the wall or piece behind it">Push to wall</button><button id="eDup">Duplicate</button><button id="eDel" class="danger">Delete</button></div>
   <div id="eWarn" class="small warn" style="margin-top:6px"></div>
   <div id="eLinkRow" class="small" hidden style="margin-top:6px">Store page: <a id="eLink" target="_blank" rel="noopener noreferrer"></a></div>
+  <div id="eDetails" class="small" hidden style="margin-top:4px;line-height:1.45"></div>
  </div>
  <div id="helpBox" class="modal" hidden role="dialog" aria-label="Keys and tips">
   <div class="row" style="justify-content:space-between;align-items:center"><b>Keys and tips</b><button id="helpX">Close</button></div>
@@ -433,6 +434,7 @@ const PICKS=[
  {name:'POVISON round stone table, 59 in',shape:'round',w:59,d:59,h:29.5,color:'#e7e3dc',color2:'#6b4f36',link:'https://www.wayfair.ca/furniture/pdp/povison-modern-sintered-stone-round-dining-table-with-u-shaped-leg-seats-4-to-6-kitchen-table-for-living-room-c114351123.html?piid=1645316377%2C1645316378%2C1645316381'},   // Wayfair, Nov 27: 29.5" H x 59" round, Pandora stone top, bronze U-shaped base, seats 6; also 47 and 51 in
  // Wayfair picks read from their product pages (Nov 27): exact sizes, the page's default colour, a simple shape
  {name:'Mercer41 cloud sofa and 2 ottomans',shape:'usect',w:123.6,d:60.6,h:34.6,color:'#ece6da',color2:'#1f1f1f',style:'cloud pillow-arms block-legs corduroy ottomans-2',link:'https://www.wayfair.ca/furniture/pdp/mercer41-upholstered-modular-sectional-sofa-cloud-couch-c113861865.html?piid=2099617116%2C2099733195'},   // the one Aafia sent (iMessage, Nov): ivory corduroy, a 123.6 in sofa with two 36.2 x 26 in ottomans in front of the ends
+ {name:'Latitude Run Nyerere U and 2 ottomans, green',shape:'usect',w:123.24,d:64.25,h:34.25,color:'#5b6659',color2:'#3b2a20',style:'block-legs corduroy ottomans-2',details:'C$1,190 at Wayfair (was C$1,680). Green corduroy. A 4-seat sofa with 2 ottomans (36.6 in wide each), seat depth 20 in, seat height 19.5 in. Pocket springs, solid and engineered wood frame, foam cushions, removable back cushion covers, 4 pillows, espresso legs. Holds 1,000 lb. Full assembly (tools included), 90-day warranty. 4.4 stars from 1,960 reviews.',link:'https://www.wayfair.ca/furniture/pdp/latitude-run-nyerere-12324-upholstered-sectional-caom1230.html?piid=109404500'},   // Wayfair SKU CAOM1230, read Dec 3, 2026: 34.25" H x 123.24" W x 64.25" D, ottoman 19.69" H x 36.61" W (depth not given), seat back 16.54" H, 176 lb, track arms
  {name:'Ivy Bronx Juleon acrylic coffee table',shape:'table',w:37.4,d:19.7,h:14.2,color:'#e9eef2',color2:'#dcd6ee',link:'https://www.wayfair.ca/furniture/pdp/ivy-bronx-table-basse-juleon-c110088492.html?piid=1223167972%2C1223167973'},
  {name:'Crewkerne cat tree, 53 in',shape:'cattree',w:27.7,d:16.1,h:53.2,color:'#c9c9c6',link:'https://www.wayfair.ca/pet/pdp/archie-oscar-532-crewkerne-multi-level-cat-tree-with-sisal-scratching-post-ramp-and-perch-bed-c100193219.html'},   // Archie & Oscar, light grey
  {name:'Solid wood cat tree, 58 in',shape:'cattree',w:35.4,d:30,h:58,color:'#ebe2cf',link:'https://www.wayfair.ca/pet/pdp/tucker-murphy-pet-heavy-duty-solid-wood-cat-tree-for-large-cats-58h-c114188662.html'},   // Tucker Murphy Pet, cream
@@ -895,7 +897,7 @@ $('eOpen').addEventListener('change',()=>{const it=getItem(S.sel);if(it&&toggleO
 function lockExtras(it){const L=!!it.locked;$('eLock').checked=L;$('eLockNote').hidden=!L;for(const id of LOCKS)$(id).disabled=L;}
 const freeSel=()=>{const it=getItem(S.sel);if(it&&it.locked){toast('Locked in place. Untick "Lock in place" to change it.');return null;}return it;};
 $('eLock').addEventListener('change',e=>{const it=getItem(S.sel);if(!it)return;if(e.target.checked)it.locked=true;else delete it.locked;changed();toast(it.locked?'Locked in place.':'Unlocked. It can move again.');});
-function linkExtras(it){const r=$('eLinkRow'),a=$('eLink');r.hidden=!it.link;if(it.link){a.href=it.link;try{a.textContent=new URL(it.link).hostname.replace(/^www\./,'');}catch(e){a.textContent='open';}}else a.removeAttribute('href');}
+function linkExtras(it){const r=$('eLinkRow'),a=$('eLink');r.hidden=!it.link;if(it.link){a.href=it.link;try{a.textContent=new URL(it.link).hostname.replace(/^www\./,'');}catch(e){a.textContent='open';}}else a.removeAttribute('href');const dt=$('eDetails'),c=(it.link&&ALLSPECS.find(p=>p.details&&p.link===it.link))||ALLSPECS.find(p=>p.details&&p.name===it.name);dt.textContent=c?c.details:'';dt.hidden=!c;}
 function updateFit(){const box=$('fitBox');if(!S.items.length){box.innerHTML='No furniture yet.';return;}const bad=S.items.map(it=>[it,fitOf(it)]).filter(x=>x[1].length);
  box.innerHTML=bad.length?bad.map(([it,h])=>`<span class="warn">${esc(it.name)} ${h[0]==='NOWALL'?'is not against a wall. Use Push to wall.':'overlaps '+andList(h)+'.'}</span>`).join(''):'<span class="ok">Everything fits. No piece overlaps a wall, column or the kitchen.</span>';}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1677,9 +1679,12 @@ T('store links: pieces keep their store page',()=>{const snap=serialize(),r={};
   r.oldLayoutsLoad=parseLayout('{"model":"x","version":1,"items":[{"name":"Sofa","shape":"sofa","w":84,"d":36,"h":33,"rot":0,"color":"#cbb89a","x":600,"y":560}]}')[0].link===undefined;
   const s=addPiece(specNamed('Sofa'));select(s.id);r.noLinkNoRow=$('eLinkRow').hidden;
   r.chip=[...document.querySelectorAll('#chips .chip')].some(b=>b.textContent==='Store picks');
-  r.picks=PICKS.length===17&&PICKS.every(p=>/^https:\/\/www\.wayfair\.ca\/[a-z-]+\/pdp\//.test(p.link)&&p.w>0&&p.d>0&&p.h>0)&&PICKS.some(p=>p.shape==='cattree')&&PICKS.some(p=>/litter/i.test(p.name));
+  r.noDetailsRow=$('eDetails').hidden;
+  const ny=addPiece(specNamed('Latitude Run Nyerere U and 2 ottomans, green'));select(ny.id);const dt=$('eDetails');
+  r.nyerere=ny.shape==='usect'&&ny.w===123.24&&ny.d===64.25&&ny.h===34.25&&styleOf(ny).has('ottomans-2')&&styleOf(ny).has('corduroy')&&!styleOf(ny).has('cloud')&&parts(ny).length===3&&/caom1230/.test(ny.link||'')&&!dt.hidden&&/C\$1,190/.test(dt.textContent)&&/1,960 reviews/.test(dt.textContent);
+  r.picks=PICKS.length===18&&PICKS.every(p=>/^https:\/\/www\.wayfair\.ca\/[a-z-]+\/pdp\//.test(p.link)&&p.w>0&&p.d>0&&p.h>0)&&PICKS.some(p=>p.shape==='cattree')&&PICKS.some(p=>/litter/i.test(p.name));
  }finally{loadLayout(snap);changed();}
- return okR(r,10,'16 store picks with real Wayfair links; the Wayfair table keeps its exact size, base colour and store link; the card links to it safely; the link saves and copies; unsafe links are dropped; old layouts still load');});
+ return okR(r,12,'18 store picks with real Wayfair links; the Nyerere sofa keeps its exact size, 2 ottomans and its details line in the card; the Wayfair table keeps its exact size, base colour and store link; the card links to it safely; the link saves and copies; unsafe links are dropped; old layouts still load');});
 T('the coat closet is open, with a rod and a shelf',async()=>{const r={};
  r.noFrontIn2D=!GEO.closets.some(c=>c.a[0]===705)&&!!svg.querySelector('#gClosets .rod')&&!!svg.querySelector('#gClosets .opening');
  if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};setWalls('full');
