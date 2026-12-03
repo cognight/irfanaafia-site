@@ -434,7 +434,7 @@ const PICKS=[
  {name:'POVISON round stone table, 59 in',shape:'round',w:59,d:59,h:29.5,color:'#e7e3dc',color2:'#6b4f36',link:'https://www.wayfair.ca/furniture/pdp/povison-modern-sintered-stone-round-dining-table-with-u-shaped-leg-seats-4-to-6-kitchen-table-for-living-room-c114351123.html?piid=1645316377%2C1645316378%2C1645316381'},   // Wayfair, Nov 27: 29.5" H x 59" round, Pandora stone top, bronze U-shaped base, seats 6; also 47 and 51 in
  // Wayfair picks read from their product pages (Nov 27): exact sizes, the page's default colour, a simple shape
  {name:'Mercer41 cloud sofa and 2 ottomans',shape:'usect',w:123.6,d:60.6,h:34.6,color:'#ece6da',color2:'#1f1f1f',style:'cloud pillow-arms block-legs corduroy ottomans-2',link:'https://www.wayfair.ca/furniture/pdp/mercer41-upholstered-modular-sectional-sofa-cloud-couch-c113861865.html?piid=2099617116%2C2099733195'},   // the one Aafia sent (iMessage, Nov): ivory corduroy, a 123.6 in sofa with two 36.2 x 26 in ottomans in front of the ends
- {name:'Latitude Run Nyerere U and 2 ottomans, green',shape:'usect',w:123.24,d:64.25,h:34.25,color:'#5b6659',color2:'#3b2a20',style:'block-legs corduroy ottomans-2',details:'C$1,190 at Wayfair (was C$1,680). Green corduroy. A 4-seat sofa with 2 ottomans (36.6 in wide each), seat depth 20 in, seat height 19.5 in. Pocket springs, solid and engineered wood frame, foam cushions, removable back cushion covers, 4 pillows, espresso legs. Holds 1,000 lb. Full assembly (tools included), 90-day warranty. 4.4 stars from 1,960 reviews.',link:'https://www.wayfair.ca/furniture/pdp/latitude-run-nyerere-12324-upholstered-sectional-caom1230.html?piid=109404500'},   // Wayfair SKU CAOM1230, read Dec 3, 2026: 34.25" H x 123.24" W x 64.25" D, ottoman 19.69" H x 36.61" W (depth not given), seat back 16.54" H, 176 lb, track arms
+ {name:'Latitude Run Nyerere U and 2 ottomans, green',shape:'usect',w:123.24,d:64.25,h:34.25,color:'#68765f',color2:'#3b2a20',style:'track-arms block-legs corduroy ottomans-2',details:'C$1,190 at Wayfair (was C$1,680). Green corduroy. A 4-seat sofa with 2 ottomans (36.6 in wide each), seat depth 20 in, seat height 19.5 in. Pocket springs, solid and engineered wood frame, foam cushions, removable back cushion covers, 4 pillows, espresso legs. Holds 1,000 lb. Full assembly (tools included), 90-day warranty. 4.4 stars from 1,960 reviews.',link:'https://www.wayfair.ca/furniture/pdp/latitude-run-nyerere-12324-upholstered-sectional-caom1230.html?piid=109404500'},   // Wayfair SKU CAOM1230, read Dec 3, 2026: 34.25" H x 123.24" W x 64.25" D, ottoman 19.69" H x 36.61" W (depth not given), seat back 16.54" H, 176 lb, track arms
  {name:'Ivy Bronx Juleon acrylic coffee table',shape:'table',w:37.4,d:19.7,h:14.2,color:'#e9eef2',color2:'#dcd6ee',link:'https://www.wayfair.ca/furniture/pdp/ivy-bronx-table-basse-juleon-c110088492.html?piid=1223167972%2C1223167973'},
  {name:'Crewkerne cat tree, 53 in',shape:'cattree',w:27.7,d:16.1,h:53.2,color:'#c9c9c6',link:'https://www.wayfair.ca/pet/pdp/archie-oscar-532-crewkerne-multi-level-cat-tree-with-sisal-scratching-post-ramp-and-perch-bed-c100193219.html'},   // Archie & Oscar, light grey
  {name:'Solid wood cat tree, 58 in',shape:'cattree',w:35.4,d:30,h:58,color:'#ebe2cf',link:'https://www.wayfair.ca/pet/pdp/tucker-murphy-pet-heavy-duty-solid-wood-cat-tree-for-large-cats-58h-c114188662.html'},   // Tucker Murphy Pet, cream
@@ -554,7 +554,7 @@ function parseListing(sizeText,nameText,type){
 // Footprint: local rectangles (plan units, centred on the piece) used by the fit check and 3D seats
 // furniture style (Nov 27): a few known words matched to a product's photo, for example "cloud pillow-arms block-legs corduroy ottomans-2".
 // Worked out from the piece itself, then its catalogue entry (by link or name), then words in its name.
-const STYLE_WORDS=new Set(['cloud','pillow-arms','block-legs','corduroy','boucle','ottomans-2','accent-rust','accent-olive','accent-mustard','accent-pink','accent-burgundy','accent-butter','accent-sage','accent-cream',
+const STYLE_WORDS=new Set(['cloud','pillow-arms','track-arms','block-legs','corduroy','boucle','ottomans-2','accent-rust','accent-olive','accent-mustard','accent-pink','accent-burgundy','accent-butter','accent-sage','accent-cream',
  'checker','wavy','jute','globe','trailing','styled','fluted','neon','catbed','catbowls','catsteps','island','art-1','art-2','art-3','art-4','art-5','art-6']);
 const cleanStyle=s=>String(s||'').toLowerCase().split(/[\s,]+/).filter(w=>STYLE_WORDS.has(w)).join(' ');
 function styleOf(it){let s=cleanStyle(it.style);{const c=ALLSPECS.find(p=>p.style&&((it.link&&p.link===it.link)||p.name===it.name));if(c)s+=' '+cleanStyle(c.style);}
@@ -1352,7 +1352,7 @@ function readStorePage(md,url){
  // style words the 3D shape uses, read from the listing: a cloud sofa, corduroy or boucle, pillow-topped arms, two ottomans
  {const top=t.slice(0,8000),sw=[];if(['sofa','lsect','usect','pit'].includes(sp.shape)){if(/\bcloud\b/i.test(full)||/cloud (couch|sofa|sectional)/i.test(top))sw.push('cloud');
    if(/Upholstery Material\s*[|:\s]*Corduroy/i.test(t)||/corduroy/i.test(full))sw.push('corduroy');else if(/Upholstery Material\s*[|:\s]*Bou?cl[eé]/i.test(t)||/bou?cl[eé]/i.test(full))sw.push('boucle');
-   if(/Arm Style\s*[|:\s]*Pillow/i.test(t))sw.push('pillow-arms');if(sp.shape==='usect'&&/with (2|two) ottomans/i.test(full+' '+top+' '+md.slice(0,90000)))sw.push('ottomans-2');}
+   if(/Arm Style\s*[|:\s]*Pillow/i.test(t))sw.push('pillow-arms');else if(/Arm Style\s*[|:\s]*Track/i.test(t))sw.push('track-arms');if(sp.shape==='usect'&&/with (2|two) ottomans/i.test(full+' '+top+' '+md.slice(0,90000)))sw.push('ottomans-2');}
   if(sw.length)sp.style=sw.join(' ');}
  const field=re=>{const m=re.exec(t);return m?t.slice(m.index+m[0].length,m.index+m[0].length+60).replace(/^[\s|:]+/,'').split(/\n|\|/)[0].trim():'';},CL='Colou?r(?:\\s*\\/\\s*Finish)?';
  const pair=field(new RegExp('(^|\\n|\\|)\\s*(?:Top\\s+)?Colou?r\\s*\\/\\s*Base Colou?r\\s*:?','i')).split('/');   // Wayfair "Colour/Base Colour: White/Gold"
@@ -1681,7 +1681,7 @@ T('store links: pieces keep their store page',()=>{const snap=serialize(),r={};
   r.chip=[...document.querySelectorAll('#chips .chip')].some(b=>b.textContent==='Store picks');
   r.noDetailsRow=$('eDetails').hidden;
   const ny=addPiece(specNamed('Latitude Run Nyerere U and 2 ottomans, green'));select(ny.id);const dt=$('eDetails');
-  r.nyerere=ny.shape==='usect'&&ny.w===123.24&&ny.d===64.25&&ny.h===34.25&&styleOf(ny).has('ottomans-2')&&styleOf(ny).has('corduroy')&&!styleOf(ny).has('cloud')&&parts(ny).length===3&&/caom1230/.test(ny.link||'')&&!dt.hidden&&/C\$1,190/.test(dt.textContent)&&/1,960 reviews/.test(dt.textContent);
+  r.nyerere=ny.shape==='usect'&&ny.w===123.24&&ny.d===64.25&&ny.h===34.25&&styleOf(ny).has('ottomans-2')&&styleOf(ny).has('corduroy')&&styleOf(ny).has('track-arms')&&!styleOf(ny).has('cloud')&&parts(ny).length===3&&/caom1230/.test(ny.link||'')&&!dt.hidden&&/C\$1,190/.test(dt.textContent)&&/1,960 reviews/.test(dt.textContent);
   r.picks=PICKS.length===18&&PICKS.every(p=>/^https:\/\/www\.wayfair\.ca\/[a-z-]+\/pdp\//.test(p.link)&&p.w>0&&p.d>0&&p.h>0)&&PICKS.some(p=>p.shape==='cattree')&&PICKS.some(p=>/litter/i.test(p.name));
  }finally{loadLayout(snap);changed();}
  return okR(r,12,'18 store picks with real Wayfair links; the Nyerere sofa keeps its exact size, 2 ottomans and its details line in the card; the Wayfair table keeps its exact size, base colour and store link; the card links to it safely; the link saves and copies; unsafe links are dropped; old layouts still load');});
@@ -1869,6 +1869,15 @@ T('a sofa that looks like its listing: the cloud couch Aafia sent',async()=>{if(
  const rd=readStorePage(MD,'https://www.wayfair.ca/furniture/pdp/mercer41-x.html'),rs=rd?new Set(rd.style.split(' ')):new Set();
  r.aPastedLinkGetsTheLook=!!rd&&rd.shape==='usect'&&rd.w===123.6&&rd.d===60.6&&rd.h===34.6&&['cloud','corduroy','pillow-arms','ottomans-2'].every(w=>rs.has(w))&&rd.color2==='#262626';det.push('from the listing: '+(rd?rd.shape+', '+rd.style:'nothing'));
  dispose(g);const o=okR(r,8,det.join('; '));if(!o.ok)o.detail+=' ('+det.join('; ')+')';return o;});
+T('a track-arm sofa that looks like its listing: the Nyerere',async()=>{if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};const r={},det=[];
+ const it=newItem(specNamed('Latitude Run Nyerere U and 2 ottomans, green'),0,0),g=build3DPiece(it),bx=new THREE.Box3().setFromObject(g),sz=new THREE.Vector3();bx.getSize(sz);
+ const W=it.w/12,D=it.d/12,H=it.h/12;r.exactSize=sz.x<=W+.02&&sz.z<=D+.02&&sz.y<=H+.02&&sz.x>W-.1&&sz.z>D-.1&&sz.y>H-.15;det.push(`${(sz.x*12).toFixed(1)} x ${(sz.z*12).toFixed(1)} x ${(sz.y*12).toFixed(1)} in`);
+ let rounded=0,cord=0,legs=0,seats=0,arms=0;const SEAT=(H*.58);g.traverse(o=>{if(!o.isMesh)return;if(RBG&&o.geometry instanceof RBG)rounded++;if(o.material.map&&o.material.bumpMap)cord++;if(o.material.color.getHexString()==='3b2a20')legs++;
+  const b=new THREE.Box3().setFromObject(o),s2=new THREE.Vector3();b.getSize(s2);if(o.rotation.x===0&&Math.abs(b.max.y-1.655)<.06&&s2.x>1.9&&s2.x<2.6&&b.max.z<D/2-26/12+.05)seats++;if(s2.x>.5&&s2.x<.62&&s2.z>D/2&&b.max.y>1.95&&b.max.y<2.15)arms++;});
+ r.roundedCushions=rounded>=20;r.corduroy=cord>=20;r.espressoLegs=legs>=12;r.fourSeats=seats===4;r.squareArms=arms===2;det.push(`${rounded} rounded parts, ${legs} legs, ${seats} seat cushions, ${arms} square arms`);
+ const MD="Title: Track Arm Sofa & Reviews - Wayfair Canada\n\nMarkdown Content:\n# Track Arm Sofa\n\nOverall Dimensions\n\n34'' H X 84'' W X 36'' D\n\nArm Style\n\nTrack\n\nUpholstery Material\n\nLinen\n";
+ const rd=readStorePage(MD,'https://www.wayfair.ca/furniture/pdp/x-track.html');r.pastedTrackArms=!!rd&&/track-arms/.test(rd.style||'');det.push('from a listing: '+(rd?rd.shape+', '+rd.style:'nothing'));
+ dispose(g);const o=okR(r,7,det.join('; '));if(!o.ok)o.detail+=' ('+det.join('; ')+')';return o;});
 T('a coffee table built from its parts list: the Juleon',async()=>{if(!(await open3D()))return{ok:false,detail:'three.js or WebGL did not load'};const r={},det=[];
  const sp=specNamed('Ivy Bronx Juleon acrylic coffee table'),it=newItem(sp,0,0),M=modelFor(it),g=build3DPiece(it);
  const bx=new THREE.Box3(),sz=new THREE.Vector3();g.traverse(o=>{if(o.isMesh&&o.name!=='acrylicGlow')bx.expandByObject(o);});bx.getSize(sz);
@@ -2293,30 +2302,31 @@ function build3DPiece(it){
  const st=styleOf(it);
  // a piece with a checked parts list is drawn from it
  {const MD=modelFor(it);if(MD){buildFromModel(g,it,MD);return g;}}
- if(st.has('cloud')&&['sofa','lsect','usect','pit'].includes(it.shape)){
-  const fab=fabricTex(st.has('boucle')?'boucle':'corduroy'),soft=mk(it.color,{map:fab.map,bumpMap:fab.bump,bumpScale:.6,roughness:.95}),soft2=mk(shade(it.color,.06),{map:fab.map,bumpMap:fab.bump,bumpScale:.6,roughness:.95}),legM=mk(it.color2||'#1e1e1e',{roughness:.6});
+ if((st.has('cloud')||st.has('track-arms'))&&['sofa','lsect','usect','pit'].includes(it.shape)){
+  // cloud: plush, very rounded cushions and pillow-topped arms; track-arms: crisper cushions, slim square arms, narrower seats, up to 4 pillows
+  const cl=st.has('cloud'),fab=fabricTex(st.has('boucle')?'boucle':(cl||st.has('corduroy'))?'corduroy':'weave'),soft=mk(it.color,{map:fab.map,bumpMap:fab.bump,bumpScale:.6,roughness:.95}),soft2=mk(shade(it.color,.06),{map:fab.map,bumpMap:fab.bump,bumpScale:.6,roughness:.95}),legM=mk(it.color2||'#1e1e1e',{roughness:.6});
   const fabUV=me=>{const gg=me.geometry,p=gg.attributes.position,nn=gg.attributes.normal,uv=gg.attributes.uv,ft=1/3;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),ax=Math.abs(nn.getX(i)),ay=Math.abs(nn.getY(i)),az=Math.abs(nn.getZ(i));
    if(ay>=ax&&ay>=az)uv.setXY(i,x/ft,z/ft);else if(ax>=az)uv.setXY(i,z/ft,y/ft);else uv.setXY(i,x/ft,y/ft);}uv.needsUpdate=true;};
   const rb=(a,b,c,d,y0,y1,mat,r,shadow)=>{const w=Math.max(c-a,.02),h=Math.max(y1-y0,.02),dp=Math.max(d-b,.02),rr=Math.min(r||.1,w/2-.001,h/2-.001,dp/2-.001);
    const geo=RBG&&rr>.01?new RBG(w,h,dp,2,rr):new THREE.BoxGeometry(w,h,dp),me=new THREE.Mesh(geo,mat);me.position.set((a+c)/2,(y0+y1)/2,(b+d)/2);me.castShadow=shadow!==false;me.receiveShadow=true;if(mat.map)fabUV(me);g.add(me);return me;};
-  const legH=.22,baseTop=legH+.62,seatTop=Math.max(baseTop+.45,Math.min(H*.58,baseTop+1.05)),armH=Math.min(H-.25,seatTop+.42),aw=Math.min(W*.09,11/12,W/6);
+  const legH=.22,baseTop=legH+.62,seatTop=Math.max(baseTop+.45,Math.min(H*.58,baseTop+1.05)),armH=Math.min(H-.25,seatTop+.42),aw=cl?Math.min(W*.09,11/12,W/6):Math.min(W*.06,7/12,W/8);
   const legs=(a,b,c,d)=>{const k=.12,t=.17;for(const[x,z]of[[a+k,b+k],[c-k-t,b+k],[a+k,d-k-t],[c-k-t,d-k-t]])rb(x,z,x+t,z+t,0,legH+.02,legM,.02,false);};
-  const seatBlock=(a,b,c,d)=>{legs(a,b,c,d);rb(a,b,c,d,legH,baseTop,soft,.1);rb(a+.02,b+.02,c-.02,d-.02,baseTop-.03,seatTop,soft2,.2);};
+  const seatBlock=(a,b,c,d)=>{legs(a,b,c,d);rb(a,b,c,d,legH,baseTop,soft,.1);rb(a+.02,b+.02,c-.02,d-.02,baseTop-.03,seatTop,soft2,cl?.2:.12);};
   // the main row along the back, and what sits in front of it (ottomans, or the chaise and returns of an L or U)
   const P=parts(it).map(([a,b,c,d])=>[a/U,b/U,c/U,d/U]),row=P[0],ext=P.slice(1),rz1=row[3];
   const armL=it.shape!=='pit'&&(it.shape==='sofa'||st.has('ottomans-2')||it.shape==='lsect'),armR=it.shape!=='pit'&&(it.shape==='sofa'||st.has('ottomans-2')||(it.shape==='lsect'&&!ext.some(e=>Math.abs(e[2]-row[2])<.05)));
   legs(row[0],row[1],row[2],rz1);rb(row[0],row[1],row[2],rz1,legH,baseTop,soft,.1);
-  const bd=Math.min(.95,(rz1-row[1])*.32),sx0=row[0]+(armL?aw:0),sx1=row[2]-(armR?aw:0),n=Math.max(1,Math.round((sx1-sx0)/2.6)),cwid=(sx1-sx0)/n;
+  const bd=Math.min(.95,(rz1-row[1])*.32),sx0=row[0]+(armL?aw:0),sx1=row[2]-(armR?aw:0),n=Math.max(1,Math.round((sx1-sx0)/(cl?2.6:2.3))),cwid=(sx1-sx0)/n;
   rb(row[0]+(armL?aw-.05:0),row[1],row[2]-(armR?aw-.05:0),row[1]+.4,baseTop-.05,Math.min(H-.35,seatTop+.7),soft,.12);
-  for(let i=0;i<n;i++){const a=sx0+i*cwid+.02,c=a+cwid-.04;rb(a,row[1]+bd*.7,c,rz1-.02,baseTop-.03,seatTop,soft2,.22);
+  for(let i=0;i<n;i++){const a=sx0+i*cwid+.02,c=a+cwid-.04;rb(a,row[1]+bd*.7,c,rz1-.02,baseTop-.03,seatTop,soft2,cl?.22:.12);
    // back cushion: leans back, top stays under the listing's height and inside its back edge
-   const hc=H-seatTop+.12,ang=.13,half=bd/2*Math.cos(ang)+hc/2*Math.sin(ang),bk=rb(a,0,c,bd,0,hc,soft,.26);bk.rotation.x=-ang;bk.position.set((a+c)/2,seatTop-.12+hc/2*Math.cos(ang)-bd/2*Math.sin(ang)*.0,row[1]+half+.01);
+   const hc=H-seatTop+.12,ang=.13,half=bd/2*Math.cos(ang)+hc/2*Math.sin(ang),bk=rb(a,0,c,bd,0,hc,soft,cl?.26:.14);bk.rotation.x=-ang;bk.position.set((a+c)/2,seatTop-.12+hc/2*Math.cos(ang)-bd/2*Math.sin(ang)*.0,row[1]+half+.01);
    const top=bk.position.y+hc/2*Math.cos(ang)+bd/2*Math.sin(ang);if(top>H-.01)bk.position.y-=top-H+.01;}
   // accent pillows leaning on the back cushions (in the accent colour when one is set)
   const acc=accentOf(st),pilM=acc?mk(acc,{roughness:.9,map:fabricTex('weave').map}):soft2;
-  const np=Math.min(3,n);for(let i=0;i<np;i++){const cx=sx0+(i+.5)*(sx1-sx0)/np,ps=Math.min(1.35,cwid*.62),pl=rb(cx-ps/2,0,cx+ps/2,.38,0,ps,i%2?soft2:pilM,.16,false);pl.rotation.set(-.3,(i-1)*.18,0);pl.position.set(cx,Math.min(seatTop+ps*.42,H-.2-(ps/2*Math.cos(.3)+.19*Math.sin(.3))),row[1]+bd+.32);}
-  // pillow-topped arms
-  const arm=(a,c)=>{rb(a,row[1],c,rz1,legH,armH-.3,soft,.12);rb(a,row[1]+.04,c,rz1-.02,armH-.38,armH,soft2,.17);};
+  const np=Math.min(cl?3:4,n);for(let i=0;i<np;i++){const cx=sx0+(i+.5)*(sx1-sx0)/np,ps=Math.min(1.35,cwid*.62),pl=rb(cx-ps/2,0,cx+ps/2,.38,0,ps,i%2?soft2:pilM,.16,false);pl.rotation.set(-.3,(i-(np-1)/2)*.18,0);pl.position.set(cx,Math.min(seatTop+ps*.42,H-.2-(ps/2*Math.cos(.3)+.19*Math.sin(.3))),row[1]+bd+.32);}
+  // pillow-topped arms (cloud), or slim square track arms
+  const arm=(a,c)=>{if(cl||st.has('pillow-arms')){rb(a,row[1],c,rz1,legH,armH-.3,soft,.12);rb(a,row[1]+.04,c,rz1-.02,armH-.38,armH,soft2,.17);}else rb(a,row[1],c,rz1,legH,armH,soft,.07);};
   if(armL)arm(row[0],row[0]+aw);if(armR)arm(row[2]-aw,row[2]);
   for(const e of ext)seatBlock(e[0]+.01,e[1]+.01,e[2]-.01,e[3]);
   return g;}
