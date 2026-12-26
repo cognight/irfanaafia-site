@@ -7,7 +7,7 @@ window.SITE = {
   // Tells the script these replies are for the Walima.
   eventKey: "walima",
 
-  deadlineText: "Sunday, December 13, 2026",
+  deadlineText: "Sunday, December 27, 2026",
 
   // The other event, shown to families who are invited to both. If the Shadi date changes, change it here too.
   otherEvents: {
