@@ -414,8 +414,8 @@ const GEO={
  // Details seen in the listing photos (Nov 27, step 3 detail pass). Positions are estimates to check on Dec 15.
  // Wall fittings: p = a point on the wall face, n = into the room, h = height in ft (panels: h0 to h1, width w in inches), src = photo numbers.
  fittings:[
-  {k:'outlet',p:[515,335.8],n:[0,1],h:1.25,src:'06'},{k:'data',p:[382,335.8],n:[0,1],h:1.25,src:'06'},{k:'louvre',p:[407,335.8],n:[0,1],h0:.6,h1:4.3,w:13,src:'06'},
-  {k:'thermostat',p:[407,335.8],n:[0,1],h:5,src:'06'},{k:'switch',p:[578,335.8],n:[0,1],h:4,src:'06'},
+  {k:'outlet',p:[515,335.8],n:[0,1],h:1.25,src:'06'},{k:'data',p:[382,335.8],n:[0,1],h:1.25,src:'06'},{k:'louvre',p:[414.6,335.8],n:[0,1],h0:.35,h1:4.5,w:16,slats:[.47,1.78],src:'06',m:1},
+  {k:'thermostat',p:[414.6,335.8],n:[0,1],h:5,src:'06'},{k:'switch',p:[587.9,335.8],n:[0,1],h:3.75,gang:3,src:'06',m:1},
   {k:'outlet',p:[832.2,540],n:[-1,0],h:3.6,src:'04, 06'},{k:'outlet',p:[832.2,668],n:[-1,0],h:3.6,src:'03, 04'},   // on the backsplash face
   {k:'panel',p:[605.8,150],n:[1,0],h0:4.3,h1:5.95,w:14,src:'14'},{k:'keypad',p:[605.8,188],n:[1,0],h:4.5,src:'14'},{k:'switch',p:[605.8,94],n:[1,0],h:4,src:'14'},
   {k:'outlet',p:[125,36.6],n:[0,1],h:1.25,src:'09, 10'},{k:'outlet',p:[318,36.6],n:[0,1],h:1.25,src:'09'},{k:'data',p:[345,36.6],n:[0,1],h:1.25,src:'09'},
@@ -1295,10 +1295,10 @@ function drawFittings(){const g=$('gFits');if(!g)return;g.textContent='';g.style
   else{const[x,y]=l.sym||l.p;el('circle',{class:'light',cx:x,cy:y,r:8,fill:'#fff',stroke:faint,'stroke-width':1.3},g);el('path',{d:`M${x-5.7} ${y-5.7}L${x+5.7} ${y+5.7}M${x+5.7} ${y-5.7}L${x-5.7} ${y+5.7}`,stroke:faint,'stroke-width':1.1},g);}}
  for(const[x,y]of GEO.floorFits){el('circle',{class:'ffit',cx:x,cy:y,r:5.5,fill:'#e9ecee',stroke:'#6f7a82','stroke-width':1.3},g);el('circle',{cx:x,cy:y,r:1.7,fill:'#6f7a82'},g);}
  for(const f of GEO.fittings){const[nx,ny]=f.n,tx=-ny,ty=nx,[px,py]=f.p,s=el('g',{class:'fit','data-k':f.k},g),cx=px+nx*8,cy=py+ny*8;
-  el('title',null,s).textContent=({outlet:'Outlet',data:'Data or cable jack',switch:'Light switch',thermostat:'Thermostat',keypad:'Suite keypad',panel:'Electrical panel',louvre:'Louvred panel (keep clear)'})[f.k]+', seen in listing photo '+f.src+', position approximate';
+  el('title',null,s).textContent=({outlet:'Outlet',data:'Data or cable jack',switch:'Light switch',thermostat:'Thermostat',keypad:'Suite keypad',panel:'Electrical panel',louvre:'Louvred panel (keep clear)'})[f.k]+(f.m?', measured with a tape':', seen in listing photo '+f.src+', position approximate');
   if(f.k==='outlet'){el('circle',{cx,cy,r:4.8,fill:'#fff',stroke:ink,'stroke-width':1.4},s);for(const o of[-1.7,1.7])el('line',{x1:cx+tx*o-nx*3.4,y1:cy+ty*o-ny*3.4,x2:cx+tx*o+nx*3.4,y2:cy+ty*o+ny*3.4,stroke:ink,'stroke-width':1.2},s);}
   else if(f.k==='data')el('polygon',{points:P([[cx+nx*4.6,cy+ny*4.6],[cx-nx*3.4+tx*4.8,cy-ny*3.4+ty*4.8],[cx-nx*3.4-tx*4.8,cy-ny*3.4-ty*4.8]]),fill:'#fff',stroke:ink,'stroke-width':1.3},s);
-  else if(f.k==='switch')txt(cx,cy+3.6,'S',{'font-size':10.5,'font-weight':700,fill:ink},s);
+  else if(f.k==='switch')txt(cx,cy+3.6,'S'.repeat(f.gang||1),{'font-size':10.5,'font-weight':700,fill:ink},s);
   else if(f.k==='thermostat'){const x=cx+nx*10+tx*12,y=cy+ny*10+ty*12;el('circle',{cx:x,cy:y,r:5.6,fill:'#fff',stroke:ink,'stroke-width':1.2},s);txt(x,y+3,'T',{'font-size':8.5,'font-weight':700,fill:ink},s);}
   else{const hw=(f.w||5)*IN/2,dd=f.k==='louvre'?5:4;el('polygon',{points:P([[px+tx*hw,py+ty*hw],[px-tx*hw,py-ty*hw],[px-tx*hw+nx*dd,py-ty*hw+ny*dd],[px+tx*hw+nx*dd,py+ty*hw+ny*dd]]),fill:f.k==='panel'?'#c9cdcf':'#fff',stroke:ink,'stroke-width':1.2},s);
    if(f.k==='louvre'){for(const o of[-.5,0,.5])el('line',{x1:px+tx*hw*o,y1:py+ty*hw*o,x2:px+tx*hw*o+nx*dd,y2:py+ty*hw*o+ny*dd,stroke:ink,'stroke-width':.8},s);txt(cx+nx*10-tx*16,cy+ny*10-ty*16+3,'Louvre',{'font-size':9,fill:ink},s);}
@@ -2381,14 +2381,16 @@ function build3D(OrbitControls){
  // outlets, data jacks, switches, thermostat, keypad, electrical panel and the louvred panel (from the listing photos; positions approximate)
  const SZ={outlet:[2.75,4.5,.25],data:[2.75,4.5,.25],switch:[2.75,4.5,.3],thermostat:[4,5,1],keypad:[4.5,5.5,.8]};
  GEO.fittings.forEach((f,fi)=>{const[nx,ny]=f.n,tx=-ny,ty=nx,[px,py]=f.p;let wI,hI,dI,y0,y1,mat=mats.plate;const tag=m=>{m.userData.fit=fi;return m;};
-  if(SZ[f.k]){[wI,hI,dI]=SZ[f.k];y0=f.h-hI/24;y1=f.h+hI/24;}else{wI=f.w;dI=f.k==='panel'?.6:.5;y0=f.h0;y1=f.h1;if(f.k==='panel')mat=mats.panelGrey;}
+  if(SZ[f.k]){[wI,hI,dI]=SZ[f.k];if(f.gang)wI+=1.82*(f.gang-1);y0=f.h-hI/24;y1=f.h+hI/24;}else{wI=f.w;dI=f.k==='panel'?.6:.5;y0=f.h0;y1=f.h1;if(f.k==='panel')mat=mats.panelGrey;}
   const off=dI*IN/2,hw=wI*IN/2,par=y1>3?upper:fixed;
   fitMeshes.push({f,m:tag(bar([px-tx*hw+nx*off,py-ty*hw+ny*off],[px+tx*hw+nx*off,py+ty*hw+ny*off],y0,y1,dI/12,mat,par,false,false)),y:SZ[f.k]?f.h:(y0+y1)/2});counts.fittings++;
   const o=dI*IN+.12,c=[px+nx*o,py+ny*o];
   if(f.k==='outlet')for(const dy of[.07,-.07])tag(bar([c[0]-tx*.45,c[1]-ty*.45],[c[0]+tx*.45,c[1]+ty*.45],f.h+dy-.022,f.h+dy+.022,.01,mats.dark,par,false,false));
-  else if(f.k==='switch')tag(bar([c[0]-tx*.6,c[1]-ty*.6],[c[0]+tx*.6,c[1]+ty*.6],f.h-.07,f.h+.07,.015,mats.panelGrey,par,false,false));
+  else if(f.k==='switch'){const G=f.gang||1,rw=G>1?1.56:.6,rh=G>1?.11:.07;for(let i=0;i<G;i++){const o=(i-(G-1)/2)*1.82*IN,x=c[0]+tx*o,y=c[1]+ty*o;tag(bar([x-tx*rw,y-ty*rw],[x+tx*rw,y+ty*rw],f.h-rh,f.h+rh,.015,mats.panelGrey,par,false,false));}}
   else if(f.k==='data')tag(bar([c[0]-tx*.5,c[1]-ty*.5],[c[0]+tx*.5,c[1]+ty*.5],f.h-.03,f.h+.03,.01,mats.dark,par,false,false));
-  else if(f.k==='louvre')for(let y=y0+.2;y<y1-.12;y+=.16)tag(bar([px-tx*hw*.82+nx*(dI*IN+.15),py-ty*hw*.82+ny*(dI*IN+.15)],[px+tx*hw*.82+nx*(dI*IN+.15),py+ty*hw*.82+ny*(dI*IN+.15)],y,y+.03,.02,mats.ring,par,false,false));});
+  else if(f.k==='louvre'){const q=dI*IN+.15,iw=hw-1.25*IN,at=(k,o)=>[px+tx*k+nx*o,py+ty*k+ny*o],[s0,s1]=f.slats||[y0+.2,y1-.12];   // slats only on the bottom third, a flat door above (listing photo 06)
+   for(let y=s0;y<s1;y+=.075)tag(bar(at(-iw,q),at(iw,q),y,y+.028,.02,mats.ring,par,false,false));
+   if(f.slats){const top=y1-.104;tag(bar(at(-iw,q),at(iw,q),top-.012,top,.012,mats.ring,par,false,false));for(const k of[-iw,iw])tag(bar(at(k-.14,q),at(k+.14,q),s1,top,.012,mats.ring,par,false,false));}}});
  for(const[x,z]of GEO.floorFits){cyl(x,z,.012,.17,.012,mats.steelDark,fixed,false,20);counts.floorFits++;}
  // ceiling lights: track over the dining side, flush lights in the bedrooms and the entry hall
  for(const l of GEO.lights){counts.lights++;
