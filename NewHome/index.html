@@ -74,6 +74,7 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
 #fSearch{margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .chip{border-radius:999px;padding:4px 11px;font-size:var(--fs-s)}
+.tones{margin-top:-2px}.tones::before{content:"Wood colour";flex-basis:100%;font-size:var(--fs-s);color:var(--muted)}.tone{display:inline-flex;align-items:center;gap:6px}.tone i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(46,39,34,.18)}.tone small{opacity:.7}
 .chip.on{background:var(--oak);border-color:var(--oak);color:var(--bronze);font-weight:600}
 .sten{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #catBox .grp+.grp{margin-top:8px}
@@ -235,6 +236,7 @@ label.f{display:flex;flex-direction:column;font-size:var(--fs-s);color:var(--mut
  <div id="paneFurn" class="pane">
   <input type="search" id="fSearch" placeholder="Search furniture" aria-label="Search furniture">
   <div id="chips" class="chips"></div>
+  <div id="tones" class="chips tones" role="group" aria-label="Wood colour" hidden></div>
   <details id="matchBox" class="mt"><summary>Wood match: <b id="mtHead"></b></summary>
    <label class="f">Compare every wood piece to<select id="mtTo"></select></label>
    <div id="mtRank"></div>
@@ -1367,14 +1369,23 @@ function editorExtras(it){for(const[k,id]of[['w','eWft'],['d','eDft'],['h','eHft
  let name='Your own colour';for(const b of document.querySelectorAll('#eSw .sw[data-c]')){const on=b.dataset.c.toLowerCase()===String(it.color).toLowerCase();b.classList.toggle('on',on);if(on)name=b.title;}$('eSwName').textContent=name;placeInspector();}
 $('eClose').onclick=()=>select(null);
 // --- furniture panel: a top-view drawing of every piece with its size; search and category chips, shortlist first
-let CHIP='Our sofa';
+let CHIP='Our sofa',TONE='';
+// Colour tags inside Aafia's picks (Dec 28): every wood piece goes in a bucket by its measured wood (the same measurement the match label uses), so new pieces sort
+// themselves. Lightness first, dark to light; the yellower browns that stores call rustic get their own. L is 0 black to 100 white, the hue 45 is red-brown, 75 golden.
+const TONED="Aafia's picks",TONES=['Espresso','Deep maple','Warm walnut','Rustic brown','Light brown','Not wood'];
+function toneOf(spec){const f=finishOf(spec);if(!f)return'Not wood';const[L,a,b]=f.lab,h=Math.atan2(b,a)*180/Math.PI;return L<30?'Espresso':h>=65?'Rustic brown':L<39.4?'Deep maple':L<45.5?'Warm walnut':'Light brown';}
+function buildTones(){const c=$('tones'),all=[...document.querySelectorAll('#catBox .grp')].filter(d=>d.dataset.grp===TONED).flatMap(d=>[...d.children]),by=new Map(TONES.map(t=>[t,[]]));c.textContent='';
+ for(const b of all){b.dataset.tone=toneOf(b._spec);by.get(b.dataset.tone).push(b._spec);}if(TONE&&!by.get(TONE).length)TONE='';
+ const add=(t,n,col)=>{const b=document.createElement('button');b.type='button';b.className='chip tone';b.dataset.tone=t;if(col){const i=document.createElement('i');i.style.background=col;b.appendChild(i);}
+  b.append(t||'All colours');const s=document.createElement('small');s.textContent=n;b.appendChild(s);b.onclick=()=>{TONE=TONE===t?'':t;filterStencils();};c.appendChild(b);};
+ add('',all.length);for(const[t,L]of by)if(L.length)add(t,L.length,t==='Not wood'?'':linHex([0,1,2].map(i=>L.reduce((n,p)=>n+hexLin(finishOf(p).wood)[i],0)/L.length)));}
 function stencilSVG(spec){const it=newItem(spec,0,0),W=it.w*IN,D=it.d*IN,s=Math.max(W,D*1.3)+10,sv=document.createElementNS(NS,'svg');
  sv.setAttribute('viewBox',`${-s/2} ${-s/2.6} ${s} ${s/1.3}`);sv.setAttribute('class','stsvg');sv.setAttribute('aria-hidden','true');pieceShapes(el('g',null,sv),it);return sv;}
 function buildChips(){const c=$('chips');c.textContent='';for(const n of['Our sofa',...CAT.map(g=>g.group),'From a listing']){const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=n;
- b.onclick=()=>{CHIP=n;$('fSearch').value='';filterStencils();};c.appendChild(b);}}
-function filterStencils(){const q=$('fSearch').value.trim().toLowerCase();for(const b of document.querySelectorAll('#chips .chip'))b.classList.toggle('on',!q&&b.textContent===CHIP);
+ b.onclick=()=>{CHIP=n;TONE='';$('fSearch').value='';filterStencils();};c.appendChild(b);}buildTones();}
+function filterStencils(){const q=$('fSearch').value.trim().toLowerCase(),toned=!q&&CHIP===TONED;$('tones').hidden=!toned;for(const b of $('tones').children){const on=b.dataset.tone===TONE;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);}for(const b of document.querySelectorAll('#chips .chip'))b.classList.toggle('on',!q&&b.textContent===CHIP);
  $('sofaBox').hidden=!(q||CHIP==='Our sofa');for(const d of document.querySelectorAll('#catBox .grp'))d.hidden=!(q||CHIP===d.dataset.grp);$('listBox').hidden=!!q||CHIP!=='From a listing';
- let n=0;for(const b of document.querySelectorAll('#sofaBox .stencil,#catBox .stencil')){const ok=!q||b.dataset.name.includes(q);b.hidden=!ok;if(ok&&!b.parentElement.hidden)n++;}
+ let n=0;for(const b of document.querySelectorAll('#sofaBox .stencil,#catBox .stencil')){const ok=(!q||b.dataset.name.includes(q))&&!(toned&&TONE&&b.dataset.tone!==undefined&&b.dataset.tone!==TONE);b.hidden=!ok;if(ok&&!b.parentElement.hidden)n++;}
  $('fNone').hidden=n>0||(!q&&CHIP==='From a listing');}
 $('fSearch').addEventListener('input',filterStencils);
 // tap: the middle of the room in view, at the nearest spot where the piece fits and touches nothing
@@ -2075,6 +2086,14 @@ T('the sofa is modular: old layouts open as a sofa and two ottomans that move on
   S.items=parseLayout(txt);S.items.push(newItem(specNamed('Rug 108 x 144'),500,494));renderFurniture();const el0=[...svg.querySelectorAll('#gFurn .piece')];r.rugUnderneath=el0.length===4&&el0[0].dataset.id===S.items[3].id;r.otherSofasStayWhole=splitSet({id:'k',name:'Some U sofa',shape:'usect',w:120,d:80,h:33,rot:0,x:0,y:0}).length===1;
  }finally{loadLayout(snap);changed();}
  return okR(r,8,'the old one-piece sofa opens as three pieces in the same spot, the same way every time; each moves and is removed on its own');});
+T('colour tags: every pick sits in the bucket of its measured wood',()=>{const r={},c0=CHIP,t0=TONE,L='https://www.wayfair.ca/furniture/pdp/x-c990000002.html',t=c=>toneOf({name:'t',shape:'cabinet',w:55,d:15,h:20,link:L,color:c}),q=$('fSearch'),q0=q.value;
+ r.espresso=t('#584840')==='Espresso';r.deep=t('#785344')==='Deep maple';r.walnut=t('#8c6954')==='Warm walnut';r.rustic=t('#957e5d')==='Rustic brown';r.light=t('#ab7d5e')==='Light brown';
+ try{q.value='';buildChips();const seen=()=>[...document.querySelectorAll('#catBox .stencil')].filter(b=>!b.hidden&&!b.parentElement.hidden),tag=n=>[...$('tones').children].find(b=>b.dataset.tone===n);
+  CHIP='Living';filterStencils();r.onlyInPicks=$('tones').hidden;CHIP=TONED;TONE='';filterStencils();const all=seen().length;r.showsThere=!$('tones').hidden&&all===NEW_PICKS.length;
+  r.countsAddUp=[...$('tones').children].slice(1).reduce((n,b)=>n+ +b.querySelector('small').textContent,0)===all;tag('Warm walnut').click();const w=seen();r.filters=w.length>0&&w.length<all&&w.every(b=>toneOf(b._spec)==='Warm walnut')&&w.some(b=>/round fluted coffee table, walnut/i.test(b._spec.name));
+  tag('Warm walnut').click();r.tapAgainForAll=seen().length===all;q.value='rug';filterStencils();r.searchLooksEverywhere=$('tones').hidden&&seen().length>0;
+ }finally{q.value=q0;CHIP=c0;TONE=t0;buildChips();filterStencils();}
+ return okR(r,11,'five colours, only in the picks, counts, the filter, tap again, search');});
 T('new pieces arrive as data: checked, drawn from their parts, bad ones left out',async()=>{const r={},n0=NEW_PICKS.length,a0=ALLSPECS.length,snap=serialize(),L='https://www.wayfair.ca/furniture/pdp/test-side-table-c999000111.html',K='wayfair:c999000111',
   good={name:'Test side table',shape:'round',w:18,d:18,h:22,color:'#8f6547',link:L,details:'From a test',model:{v:1,w:18,d:18,h:22,parts:[{t:'cyl',m:'grain',r:9,h:1,y:21},{t:'drum',m:'grain',r:7,h:20,y:1},{t:'cyl',m:'grain',r:8,h:1,y:0}]}};
  try{const x=addPieces({pieces:[good,{...good,name:'Again'},{...good,name:'No link',link:'http://x.com'},{...good,name:'Bad size',link:L.replace('111','112'),w:9999},{...good,name:'Bad part',link:L.replace('111','113'),model:{...good.model,parts:[{t:'script',m:'grain'}]}}]});
