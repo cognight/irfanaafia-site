@@ -59,8 +59,13 @@
     layout();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { help("blocked"); return; }
     var want = { audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1440 } } };
+    if (canZoom && android && !noZoomAsk) want.video.zoom = true;   // Chrome on Android only lets a page zoom if it asks here; no extra question comes up
     var slow = setTimeout(function () { if (mine === turn && inApp) help("blocked"); }, 15000);
     navigator.mediaDevices.getUserMedia(want).catch(function (e) {
+      if (!want.video.zoom) throw e;
+      noZoomAsk = true; delete want.video.zoom;   // never lose the camera over the zoom
+      return navigator.mediaDevices.getUserMedia(want);
+    }).catch(function (e) {
       if (e && (e.name === "OverconstrainedError" || e.name === "TypeError")) return navigator.mediaDevices.getUserMedia({ audio: false, video: true });
       throw e;
     }).then(function (s) {
@@ -86,23 +91,113 @@
   }
   function waitForPicture(mine, n) {
     if (mine !== turn) return;
-    if (live.videoWidth > 0 && live.readyState >= 2) { $("opening").hidden = true; $("shutter").disabled = false; layout(); return; }
+    if (live.videoWidth > 0 && live.readyState >= 2) { $("opening").hidden = true; $("shutter").disabled = false; setUpZoom(); layout(); return; }
     if (n > 120) { help("busy"); return; }
     setTimeout(function () { waitForPicture(mine, n + 1); }, 100);
   }
   document.addEventListener("visibilitychange", function () {
     if (now !== "camera") return;
     if (rec) { if (document.hidden) endRec(); return; }   // what was recorded so far is kept, and shown
-    if (document.hidden) stopCamera(); else startCamera();
+    if (document.hidden) { stopCamera(); resetZoom(); } else startCamera();
   });
   function flip() {
     if (rec) return;
     facing = facing === "user" ? "environment" : "user"; S.remember("facing", facing);
+    resetZoom();
     setFlash(false); startCamera();
   }
   function setFlash(on) {
     flash = on; var b = $("flash"); b.setAttribute("aria-pressed", on); b.querySelector("span").textContent = on ? "Flash on" : "Flash off";
   }
+
+  // ---------- zoom ----------
+  // The phone's own zoom where a page may use it (iPhones since iOS 17, Chrome on Android): sharper, and videos zoom too.
+  // Anywhere else the picture itself is enlarged, for photos only, because videos are recorded straight from the camera.
+  var canZoom = C.zoom === true || (C.zoom === "practice" && practice), lit = false;
+  $("zoom").hidden = !canZoom;
+  var zoom = 1, goal = 1, zMin = 1, zMax = 3, lens = false, stops = [], ease = 45, zoomLoop = 0, zoomAt = 0, torchOn = false, tuning = null, tuneAgain = false, noZoomAsk = false;
+  function setUpZoom() { // once the picture runs: some Android phones do not know their zoom before that
+    tuning = null; tuneAgain = torchOn = lit = false;
+    if (!canZoom) return;
+    var track = stream.getVideoTracks()[0], caps = {}, set = {};
+    try { caps = track.getCapabilities(); set = track.getSettings(); } catch (e) {}
+    var z = caps.zoom;
+    lens = !!z && z.min > 0 && z.min <= 1 && z.max >= 1.5;   // some webcams count from 100: not this kind of zoom
+    zMin = lens ? z.min : 1; zMax = lens ? Math.min(z.max, 8) : 3;
+    stops = (zMin < 0.9 ? [zMin, 1, 2] : [1, 2, 3]).filter(function (s) { return s <= zMax; });
+    zoom = goal = Math.min(zMax, Math.max(zMin, goal));
+    $("zoom").innerHTML = "";
+    stops.forEach(function (s) {
+      var b = document.createElement("button"); b.type = "button"; b.dataset.z = s;
+      b.setAttribute("aria-label", "Zoom " + zoomName(s) + " times"); $("zoom").appendChild(b);
+    });
+    $("camera").classList.toggle("lens", lens);
+    if (lens && Math.abs((set.zoom || 1) - zoom) > 0.01) tune();
+    paintZoom();
+  }
+  function zoomName(z) { return String(Math.round(z * 10) / 10).replace(/^0/, ""); }
+  function tune() { // zoom and light go together, because each request replaces the last. One at a time, always the newest.
+    if (!stream) return Promise.resolve();
+    if (tuning) { tuneAgain = true; return tuning; }
+    var mine = turn, set = {}, asked;
+    if (lens) set.zoom = zoom;
+    if (torch && (torchOn || lit)) { set.torch = torchOn; lit = torchOn; }   // only when it changes: a phone that refuses one part skips the lot
+    try { asked = stream.getVideoTracks()[0].applyConstraints({ advanced: [set] }); } catch (e) { asked = Promise.resolve(); }
+    return tuning = asked.catch(function () {}).then(function () {
+      if (mine !== turn) return;
+      tuning = null;
+      if (tuneAgain) { tuneAgain = false; return tune(); }
+    });
+  }
+  function zoomTo(z, ms) { // glides there; the same glide smooths out a shaky finger
+    if (!canZoom) return;
+    if (rec && !lens) z = 1;   // the video would not have it
+    goal = Math.min(zMax, Math.max(zMin, z)); ease = ms;
+    if (!zoomLoop) { zoomAt = performance.now(); zoomLoop = requestAnimationFrame(glide); }
+  }
+  function glide(t) {
+    var gone = Math.min(50, Math.max(0, t - zoomAt)), left = Math.log(goal / zoom); zoomAt = t; zoomLoop = 0;
+    zoom = Math.abs(left) < 0.003 ? goal : zoom * Math.exp(left * (1 - Math.exp(-gone / ease)));
+    if (lens) tune();
+    paintZoom();
+    if (zoom !== goal) zoomLoop = requestAnimationFrame(glide);
+  }
+  function paintZoom() {
+    live.style.setProperty("--z", lens ? 1 : zoom);
+    var on = 0; stops.forEach(function (s, i) { if (zoom >= s - 0.02) on = i; });
+    Array.prototype.forEach.call($("zoom").children, function (b, i) {
+      var t = i === on ? zoomName(zoom) + "×" : zoomName(stops[i]);
+      if (b.textContent !== t) b.textContent = t;
+      b.setAttribute("aria-pressed", i === on);
+    });
+  }
+  function resetZoom() { cancelAnimationFrame(zoomLoop); zoomLoop = 0; zoom = goal = 1; }
+  (function () {
+    var box = $("zoom"), at = {}, pinch = null, drag = null, slid = 0;
+    function gap() { var k = Object.keys(at); return k.length === 2 ? Math.max(20, Math.hypot(at[k[0]].x - at[k[1]].x, at[k[0]].y - at[k[1]].y)) : 0; }
+    function lift(e) { delete at[e.pointerId]; pinch = null; }
+    // two fingers on the picture
+    stage.addEventListener("pointerdown", function (e) { if (e.isPrimary) at = {}; at[e.pointerId] = { x: e.clientX, y: e.clientY }; pinch = gap() ? { d: gap(), z: zoom } : null; });
+    stage.addEventListener("pointermove", function (e) {
+      if (!at[e.pointerId]) return;
+      at[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (pinch && !$("shutter").disabled) zoomTo(pinch.z * gap() / pinch.d, 45);
+    });
+    stage.addEventListener("pointerup", lift); stage.addEventListener("pointercancel", lift);
+    // a thumb on the numbers: tap one, or slide along them
+    box.addEventListener("pointerdown", function (e) { e.stopPropagation(); if (e.isPrimary) drag = { id: e.pointerId, x: e.clientX, z: zoom, moved: false }; });
+    box.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) < 8) return;
+      if (!drag.moved) { drag.moved = true; drag.x = e.clientX; dx = 0; try { box.setPointerCapture(e.pointerId); } catch (x) {} }
+      zoomTo(drag.z * Math.pow(2, dx / 70), 45);
+    });
+    ["pointerup", "pointercancel"].forEach(function (n) { box.addEventListener(n, function () { if (drag && drag.moved) slid = Date.now(); drag = null; }); });
+    box.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && Date.now() - slid > 400) zoomTo(+b.dataset.z, 90); });
+    // Safari's own pinch would enlarge the whole page
+    document.addEventListener("gesturestart", function (e) { if (now === "camera") e.preventDefault(); });
+  })();
 
   // ---------- looks ----------
   var look = 0;
@@ -149,14 +244,14 @@
 
   function grab() { // exactly the part of the camera picture that is on the screen
     var vw = live.videoWidth, vh = live.videoHeight, sw = stage.clientWidth, sh = stage.clientHeight;
-    var k = Math.max(sw / vw, sh / vh), cw = sw / k, ch = sh / k, s = fit(cw, ch), c = newCanvas(s[0], s[1]), x = c.getContext("2d");
+    var k = Math.max(sw / vw, sh / vh), cw = sw / k, ch = sh / k, s = fit(cw, ch), z = lens ? 1 : zoom, c = newCanvas(s[0], s[1]), x = c.getContext("2d");
     if (live.classList.contains("mirror")) { x.translate(s[0], 0); x.scale(-1, 1); }
     x.imageSmoothingQuality = "high";
-    x.drawImage(live, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, s[0], s[1]);
+    x.drawImage(live, (vw - cw / z) / 2, (vh - ch / z) / 2, cw / z, ch / z, 0, 0, s[0], s[1]);
     return c;
   }
   function later(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
-  function setTorch(on) { try { return stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on }] }).catch(function () {}); } catch (e) { return Promise.resolve(); } }
+  function setTorch(on) { torchOn = on; return tune(); }
   function take() {
     if (!stream || !live.videoWidth || $("shutter").disabled) return;
     $("shutter").disabled = true;
@@ -211,6 +306,8 @@
       me.r.start(1000);   // in one second pieces: in one piece, newer iPhones freeze the picture part way
     } catch (e) { if (audio) audio.stop(); cannot = true; $("camera").classList.remove("can-hold"); toast("This phone cannot record videos here. Tap for a photo.", 4500); return; }
     rec = me;
+    if (!lens) zoomTo(1, 90);   // show what is really being recorded
+    if (press) press.z = zoom;
     if (flash && torch && !live.classList.contains("mirror")) { me.torch = true; setTorch(true); }
     $("camera").classList.add("recording");
     layout(); tick();
@@ -269,7 +366,12 @@
   shutter.addEventListener("pointerdown", function (e) {
     if (!e.isPrimary || e.button || shutter.disabled || rec) return;
     try { shutter.setPointerCapture(e.pointerId); } catch (x) {}
-    press = { at: Date.now(), t: canVideo() ? setTimeout(holding, mic === null ? 800 : 450) : 0 };   // a slow tap must not bring up the microphone question
+    press = { at: Date.now(), y: e.clientY, t: canVideo() ? setTimeout(holding, mic === null ? 800 : 450) : 0 };   // a slow tap must not bring up the microphone question
+  });
+  shutter.addEventListener("pointermove", function (e) { // while filming, the same finger slides up to zoom in and down to zoom out
+    if (!rec || !lens || !press || !press.z || !e.isPrimary) return;
+    var up = press.y - e.clientY, far = Math.max(0, Math.abs(up) - 18);
+    zoomTo(press.z * Math.pow(2, (up < 0 ? -far : far) / 90), 60);
   });
   function letGo(e) {
     var p = press; if (!p) return;

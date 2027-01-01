@@ -15,6 +15,7 @@ window.CAMERA = {
   thumbSide: 400,
   // Short videos, by holding the round button. true = on for everyone, false = off, "practice" = only on the practice page.
   video: true,
+  zoom: "practice",   // true = everyone, "practice" = the practice page only, false = off
   videoSeconds: 15,
   videoMB: 12,         // a phone that makes big files stops a little sooner
   maxPickMB: 80        // the biggest picture we try to open from a phone's own photos
