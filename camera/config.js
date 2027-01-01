@@ -1,7 +1,7 @@
 // Guest camera (irfanaafia.com/camera): settings. This is the one place to change dates and limits.
 window.CAMERA = {
-  // Where photos are sent, one address for each side of the hall. Empty means "not connected yet".
-  sendTo: { men: "", women: "" },
+  // Where photos are sent, one address for each side of the hall.
+  sendTo: { men: "https://script.google.com/macros/s/AKfycbxpbEkskLc9zeF-0Tqy_npUbIzKpZlVCALVWPJdHD1zJeEKz10pvppg5NNDRGwYuYIMNQ/exec", women: "https://script.google.com/macros/s/AKfycbxpbEkskLc9zeF-0Tqy_npUbIzKpZlVCALVWPJdHD1zJeEKz10pvppg5NNDRGwYuYIMNQ/exec" },
 
   events: {
     shadi:  { name: "Shadi",  date: "January 5, 2027" },
