@@ -59,11 +59,15 @@
       $("space").textContent = r.free < 9000 ? "Free space: " + r.free + " GB" : "";
     }, function (e) { if (mine === round && e.message !== "login") $("count").textContent = "No connection. Tap Refresh."; });
   }
+  function count(l) {
+    var v = l.filter(function (p) { return p.k; }).length, n = l.length - v, s = function (n, w) { return n + " " + w + (n === 1 ? "" : "s"); };
+    return !v ? s(n, "photo") : !n ? s(v, "video") : s(n, "photo") + " and " + s(v, "video");
+  }
   function draw() {
     var l = seen(), g = $("grid"); g.textContent = "";
-    $("count").textContent = l.length ? l.length + (l.length === 1 ? " photo" : " photos") : show ? "Nothing here." : "No photos yet.";
+    $("count").textContent = l.length ? count(l) : show ? "Nothing here." : "No photos yet.";
     l.forEach(function (p, i) {
-      var b = document.createElement("button"); b.type = "button"; b.className = p.mark; b.dataset.id = p.id; b.setAttribute("aria-label", p.by ? "Photo from " + p.by : "Photo");
+      var b = document.createElement("button"); b.type = "button"; b.className = p.mark + (p.k ? " film" : ""); b.dataset.id = p.id; b.setAttribute("aria-label", (p.k ? "Video" : "Photo") + (p.by ? " from " + p.by : ""));
       if (p.by) { var s = document.createElement("span"); s.textContent = p.by; b.appendChild(s); }
       if (thumbs[p.id]) b.style.backgroundImage = "url(" + thumbs[p.id] + ")"; else if (watch) watch.observe(b); else want.push(p.id);
       b.onclick = function () { at = i; big(); }; g.appendChild(b);
@@ -87,18 +91,39 @@
   }
 
   // ---------- one picture ----------
-  var full = {};
-  function get(p) { return full[p.id] ? Promise.resolve(full[p.id]) : call({ a: "r.photo", t: token, r: p.r }).then(function (r) { if (!r.pic) throw new Error("none"); var k = Object.keys(full); if (k.length > 8) delete full[k[0]]; return (full[p.id] = r.pic); }); }
+  var full = {}, reel = null;   // reel: the one video held at a time, since they are big
+  function blobOf(s, type) { var t = atob(s), b = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return new Blob([b], { type: type }); }
+  function dropReel() { var v = $("big-video"); v.pause(); v.hidden = true; if (v.getAttribute("src")) { v.removeAttribute("src"); v.load(); } if (reel && reel.url) URL.revokeObjectURL(reel.url); reel = null; }
+  function getReel(p) {
+    if (reel && reel.id === p.id) return reel.job;
+    dropReel(); var mine = reel = { id: p.id };
+    mine.job = call({ a: "r.photo", t: token, r: p.r }).then(function (r) {
+      if (!r.pic) throw new Error("none");
+      mine.b64 = r.pic; mine.blob = blobOf(r.pic, "video/" + p.k); if (reel === mine) mine.url = URL.createObjectURL(mine.blob); return mine;
+    });
+    mine.job.catch(function () { if (reel === mine) reel = null; });
+    return mine.job;
+  }
+  function get(p) { if (p.k) return getReel(p).then(function (v) { return v.b64; }); return full[p.id] ? Promise.resolve(full[p.id]) : call({ a: "r.photo", t: token, r: p.r }).then(function (r) { if (!r.pic) throw new Error("none"); var k = Object.keys(full); if (k.length > 8) delete full[k[0]]; return (full[p.id] = r.pic); }); }
   function big() {
-    var l = seen(), p = l[at]; if (!p) { $("big").hidden = true; $("all").hidden = false; draw(); return; }
+    var l = seen(), p = l[at]; if (!p || !reel || reel.id !== p.id) dropReel(); if (!p) { $("big").hidden = true; $("all").hidden = false; draw(); return; }
     $("all").hidden = true; $("big").hidden = false;
     $("big-img").src = full[p.id] ? "data:image/jpeg;base64," + full[p.id] : thumbs[p.id] || "";
     var when = new Date(p.at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
     $("big-who").textContent = (p.by ? p.by + ", " : "") + when + (p.msg ? ": " + p.msg : "");
     $("keep").setAttribute("aria-pressed", p.mark === "keep"); $("hide").setAttribute("aria-pressed", p.mark === "hide");
     $("prev").hidden = at === 0; $("next").hidden = at === l.length - 1; $("move").hidden = side !== "men" || !C.sendTo.women; $("move").dataset.sure = ""; $("move").textContent = "This belongs on the women’s side";
-    get(p).then(function (b) { if (seen()[at] === p && !$("big").hidden) $("big-img").src = "data:image/jpeg;base64," + b; }, function () { toast("The big picture did not load. Try again."); });
+    $("play").hidden = !p.k; $("play").disabled = false; $("play").textContent = "Play the video"; $("big-video").hidden = true; $("big-img").hidden = false;
+    if (!p.k) get(p).then(function (b) { if (seen()[at] === p && !$("big").hidden) $("big-img").src = "data:image/jpeg;base64," + b; }, function () { toast("The big picture did not load. Try again."); });
   }
+  $("play").onclick = function () {
+    var b = this, p = seen()[at]; b.disabled = true; b.textContent = "Loading the video";
+    getReel(p).then(function (v) {
+      if (seen()[at] !== p || $("big").hidden) return;
+      var e = $("big-video"); e.src = v.url; e.hidden = false; $("big-img").hidden = true; b.hidden = true;
+      var go = e.play(); if (go && go.catch) go.catch(function () {});   // if the phone wants one more tap, its own play button is there
+    }, function () { if (seen()[at] === p) { b.disabled = false; b.textContent = "Play the video"; toast("The video did not load. Try again."); } });
+  };
   function mark(m) {
     var p = seen()[at], old = p.mark, v = old === m ? "" : m; p.mark = v;
     if (show && v !== show) { big(); } else { $("keep").setAttribute("aria-pressed", v === "keep"); $("hide").setAttribute("aria-pressed", v === "hide"); }
@@ -106,13 +131,16 @@
   }
   $("keep").onclick = function () { mark("keep"); }; $("hide").onclick = function () { mark("hide"); };
   $("prev").onclick = function () { at--; big(); }; $("next").onclick = function () { at++; big(); };
-  $("big-close").onclick = function () { var id = (seen()[at] || {}).id; $("big").hidden = true; $("all").hidden = false; draw(); var b = document.querySelector('[data-id="' + id + '"]'); if (b) b.scrollIntoView({ block: "center" }); };
+  $("big-close").onclick = function () { var id = (seen()[at] || {}).id; dropReel(); $("big").hidden = true; $("all").hidden = false; draw(); var b = document.querySelector('[data-id="' + id + '"]'); if (b) b.scrollIntoView({ block: "center" }); };
   document.addEventListener("keydown", function (e) { if ($("big").hidden) return; if (e.key === "ArrowLeft" && at > 0) $("prev").click(); if (e.key === "ArrowRight" && !$("next").hidden) $("next").click(); if (e.key === "Escape") $("big-close").click(); });
   $("down").onclick = function () {
     var p = seen()[at];
+    var phone = /iPhone|iPad/.test(navigator.userAgent), here = p.k && reel && reel.id === p.id && reel.blob;
+    if (p.k && !here) toast("Getting the video", 60000);
     get(p).then(function (s) {
-      var b = Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }), f = new File([b], "wedding-" + p.id.slice(0, 6) + ".jpg", { type: "image/jpeg" });
-      if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(function () {});
+      if (p.k && !here && phone) { toast("Ready. Tap Save again.", 6000); return; }   // an iPhone only opens its Save sheet straight after a tap
+      var type = p.k ? "video/" + p.k : "image/jpeg", f = new File([p.k && reel && reel.blob || blobOf(s, type)], "wedding-" + p.id.slice(0, 6) + "." + (p.k || "jpg"), { type: type });
+      if (phone && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(function () {});
       var a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); toast("Saved");
     }, function () { toast("That did not work. Please try again."); });
   };
@@ -120,8 +148,10 @@
   $("move").onclick = function () {
     var b = this, p = seen()[at]; if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Yes, move it to Aafia’s page"; return; }
     b.textContent = "Moving";
-    get(p).then(function (img) {
-      return call({ a: "send", ev: ev, side: "women", id: p.id, kh: p.kh, dev: "00000000000000000000beef", by: p.by, msg: p.msg, at: p.at, img: img, th: (thumbs[p.id] || "").split(",")[1] || img }, 0, C.sendTo.women);
+    // the small copy must be the real small copy, so fetch it if the page has not shown it yet
+    var small = thumbs[p.id] ? Promise.resolve(thumbs[p.id].split(",")[1]) : call({ a: "r.thumbs", t: token, r: [p.th] }).then(function (r) { if (!r.pics || !r.pics[0]) throw new Error("none"); return r.pics[0]; });
+    Promise.all([get(p), small]).then(function (x) {
+      return call({ a: "send", ev: ev, side: "women", id: p.id, kh: p.kh, dev: "00000000000000000000beef", by: p.by, msg: p.msg, at: p.at, img: x[0], th: x[1] }, 0, C.sendTo.women);
     }).then(function (r) { if (!r.ok) throw new Error(r.code); return call({ a: "r.moved", t: token, r: p.r }); })
       .then(function (r) { if (!r.ok) throw new Error(r.code); list = list.filter(function (x) { return x !== p; }); delete full[p.id]; delete thumbs[p.id]; toast("Moved"); big(); })
       .catch(function () { toast("It was not moved. Please try again."); big(); });

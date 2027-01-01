@@ -13,5 +13,9 @@ window.CAMERA = {
   longSide: 2048,      // photos are made this big, at most, on the long side
   quality: 0.86,
   thumbSide: 400,
+  // Short videos, by holding the round button. true = on for everyone, false = off, "practice" = only on the practice page.
+  video: "practice",
+  videoSeconds: 15,
+  videoMB: 12,         // a phone that makes big files stops a little sooner
   maxPickMB: 80        // the biggest picture we try to open from a phone's own photos
 };

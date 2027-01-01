@@ -8,8 +8,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#2E0910">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="review.css">
+  <link rel="stylesheet" href="../style.css?v=2">
+  <link rel="stylesheet" href="review.css?v=2">
 </head>
 <body>
 <section id="in" class="screen sheet">
@@ -34,7 +34,7 @@
 
 <section id="big" class="screen" hidden>
   <button type="button" class="btn soft back" id="big-close">Back</button>
-  <div class="shot" id="big-shot"><img id="big-img" alt=""><button type="button" class="arrow" id="prev" aria-label="Photo before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="arrow" id="next" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="shot" id="big-shot"><img id="big-img" alt=""><video id="big-video" controls playsinline hidden></video><button type="button" class="btn big" id="play" hidden>Play the video</button><button type="button" class="arrow" id="prev" aria-label="Photo before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="arrow" id="next" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div class="panel">
     <p class="who" id="big-who"></p>
     <div class="three"><button type="button" class="btn soft" id="keep" aria-pressed="false">Keep</button><button type="button" class="btn soft" id="hide" aria-pressed="false">Hide</button><button type="button" class="btn soft" id="down">Save</button></div>
@@ -42,7 +42,7 @@
   </div>
 </section>
 <div id="toast" role="status" hidden></div>
-<script src="../config.js"></script>
-<script src="review.js"></script>
+<script src="../config.js?v=2"></script>
+<script src="review.js?v=2"></script>
 </body>
 </html>

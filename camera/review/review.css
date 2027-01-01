@@ -8,8 +8,9 @@
 .foot { margin-top: 28px; display: grid; gap: 12px; text-align: center; }
 #big { display: flex; flex-direction: column; background: var(--night); z-index: 6; }
 #big-close { width: auto; align-self: flex-start; margin: calc(12px + var(--safe-t)) 0 0 12px; }
-#big-img { max-width: 100%; max-height: 100%; border-radius: 6px; }
+#big-img, #big-video { max-width: 100%; max-height: 100%; border-radius: 6px; }
 #big .shot { min-height: 0; }
 .who { min-height: 44px; margin: 10px 0; font-weight: 500; overflow-wrap: anywhere; }
 .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 #in-fields input { text-align: center; font-size: 22px; }
+#play { position: absolute; left: 50%; bottom: 18px; width: auto; transform: translateX(-50%); white-space: nowrap; }

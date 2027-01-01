@@ -1,8 +1,8 @@
-// Keeps photos safe on the phone and sends them one at a time, however long that takes.
+// Keeps photos and short videos safe on the phone and sends them one at a time, however long that takes.
 // A photo leaves this phone's waiting list only after the other end has said, in words, that it has it.
 (function () {
   "use strict";
-  var DB = "wedding-camera", db = null, mem = {}, useMem = false, listeners = [], busy = false, timer = 0, note = "";
+  var DB = "wedding-camera", db = null, mem = {}, films = {}, useMem = false, listeners = [], busy = false, timer = 0, note = "";
   var busyId = null;
 
   function open() {
@@ -29,9 +29,21 @@
     if (useMem || mem[p.id]) { mem[p.id] = p; return Promise.resolve(false); }
     return tx("photos", "readwrite", function (s) { return s.put(p); }).then(function () { return true; }, function () { mem[p.id] = p; return false; });
   }
+  // A video is big, so it sits beside the list and is only opened when its turn comes to be sent.
+  function putVideo(p, film) {
+    var hold = function () { mem[p.id] = p; films[p.id] = film; return false; };
+    if (useMem) return Promise.resolve(hold());
+    return new Promise(function (ok, no) {
+      var t = db.transaction(["photos", "kv"], "readwrite");
+      t.objectStore("kv").put(film, "film." + p.id); t.objectStore("photos").put(p);
+      t.oncomplete = function () { ok(true); }; t.onerror = t.onabort = function () { no(t.error); };
+    }).catch(hold);
+  }
+  function film(id) { return films[id] ? Promise.resolve(films[id]) : tx("kv", "readonly", function (s) { return s.get("film." + id); }); }
+  function dropFilm(id) { delete films[id]; return db ? tx("kv", "readwrite", function (s) { return s.delete("film." + id); }).catch(function () {}) : Promise.resolve(); }
   function drop(id) {
     delete mem[id];
-    return db ? tx("photos", "readwrite", function (s) { return s.delete(id); }).catch(function () {}) : Promise.resolve();
+    return db ? tx("photos", "readwrite", function (s) { return s.delete(id); }).catch(function () {}).then(function () { return dropFilm(id); }) : dropFilm(id);
   }
   function get(id) {
     if (mem[id]) return Promise.resolve(mem[id]);
@@ -72,9 +84,9 @@
     return Math.min(60000, 2000 * Math.pow(2, Math.min(tries, 6))) * (0.5 + Math.random());
   }
 
-  function add(p) {
+  function add(p, movie) {
     p.id = random(16); p.key = random(16); p.st = "wait"; p.tries = 0; p.next = 0;
-    return put(p).then(function (kept) {
+    return (movie ? putVideo(p, movie) : put(p)).then(function (kept) {
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
       changed(); kick(); return { id: p.id, kept: kept };
     });
@@ -85,7 +97,7 @@
   function kick(now) {
     clearTimeout(timer);
     if (busy) return;
-    if (now) return all().then(function (l) { return Promise.all(l.filter(function (p) { return p.next && p.st !== "sent" && p.st !== "no"; }).map(function (p) { p.next = Date.now() + Math.random() * 1500; return put(p); })); }).then(function () { kick(); });
+    if (now) return all().then(function (l) { var when = Date.now() + Math.random() * 1500; return Promise.all(l.filter(function (p) { return p.next && p.st !== "sent" && p.st !== "no"; }).map(function (p) { p.next = when; return put(p); })); }).then(function () { kick(); });
     busy = true;
     var work = function () { return step().catch(function () { return 5000; }); };
     // with two tabs open, only one of them sends
@@ -104,18 +116,23 @@
     return all().then(function (l) {
       var todo = l.filter(function (p) { return p.st === "wait" || p.st === "removing"; });
       if (!todo.length) { note = ""; return null; }
-      todo.sort(function (a, b) { return (a.next || 0) - (b.next || 0) || a.at - b.at; });
-      var p = todo[0], ms = (p.next || 0) - Date.now();
-      if (ms > 50) return Math.min(ms, 60000);
+      // of those whose turn has come, photos go before videos; if none is ready, wait for the first that will be
+      var t = Date.now(), ready = todo.filter(function (p) { return (p.next || 0) - t <= 50; });
+      if (!ready.length) return Math.min(60000, Math.min.apply(null, todo.map(function (p) { return p.next - t; })));
+      ready.sort(function (a, b) { return (a.vid ? 1 : 0) - (b.vid ? 1 : 0) || (a.next || 0) - (b.next || 0) || a.at - b.at; });
+      var p = ready[0];
       var url = window.CAMERA.sendTo[p.side];
       if (!url) { note = "off"; return 60000; }
       busyId = p.id; changed();
-      var body = p.st === "removing"
-        ? { a: "remove", id: p.id, key: p.key }
-        : { a: "send", ev: p.ev, side: p.side, id: p.id, key: p.key, dev: phone(), by: p.by || "", msg: p.msg || "", at: p.at, again: !!p.tries || !!p.began, img: b64(p.img), th: b64(p.th) };
+      var again0 = !!p.tries || !!p.began, body = function () {
+        if (removing) return Promise.resolve({ a: "remove", id: p.id, key: p.key });
+        return (p.vid ? film(p.id) : Promise.resolve(p.img)).then(function (buf) {
+          return { a: "send", ev: p.ev, side: p.side, id: p.id, key: p.key, dev: phone(), by: p.by || "", msg: p.msg || "", at: p.at, again: again0, img: b64(buf), th: b64(p.th) };
+        });
+      };
       // noted before it goes, so that taking it back always asks the other end too
       var removing = p.st === "removing", mark = p.began ? Promise.resolve() : (p.began = true, put(p));
-      return mark.then(function () { return removing ? takeBack(body) : call(url, body, 150000); }).then(function (r) {
+      return mark.then(function () { return body(); }).then(function (o) { return removing ? takeBack(o) : call(url, o, p.vid ? 300000 : 150000); }).then(function (r) {
         return get(p.id).then(function (q) { // it may have been removed on the phone while it was being sent
           if (!q) return 0;
           if (r && r.ok === true && r.id === p.id) {
@@ -123,10 +140,10 @@
             if (p.st === "removing") return drop(p.id).then(function () { return 0; });
             if (q.st === "removing") { q.next = 0; return put(q).then(function () { return 0; }); }
             q.st = "sent"; q.img = null; q.next = 0; q.sentAt = Date.now();
-            return put(q).then(function () { return 0; });
+            return put(q).then(function () { return q.vid ? dropFilm(q.id) : 0; }).then(function () { return 0; });
           }
           if (r && r.code === "closed") { note = "closed"; q.next = Date.now() + 45000 + Math.random() * 30000; return put(q).then(function () { return 30000; }); }
-          if (r && (r.code === "limit" || r.code === "bad")) { q.st = "no"; q.why = r.code; return put(q).then(function () { return 0; }); }
+          if (r && (r.code === "space" || r.code === "bad")) { q.st = "no"; q.why = r.code; return put(q).then(function () { return 0; }); }
           return again(q);
         });
       }, function () { return get(p.id).then(function (q) { return q ? again(q) : 0; }); });
@@ -143,7 +160,7 @@
       if (!p) return;
       var neverLeft = (p.st === "wait" && !p.began && busyId !== id) || p.st === "no";
       if (neverLeft) return drop(id);
-      p.st = "removing"; p.next = 0; p.img = null; return put(p);
+      p.st = "removing"; p.next = 0; p.img = null; return put(p).then(function () { return p.vid ? dropFilm(id) : 0; });
     }).then(function () { changed(); kick(); });
   }
   function retry(id) { return get(id).then(function (p) { if (p) { p.st = "wait"; p.next = 0; return put(p); } }).then(function () { changed(); kick(); }); }

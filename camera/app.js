@@ -3,7 +3,7 @@
   "use strict";
   var C = window.CAMERA, S = window.STORE, L = window.LOOKS;
   var $ = function (id) { return document.getElementById(id); };
-  var live = $("live"), over = $("over"), stage = $("stage"), final = $("final");
+  var live = $("live"), clipView = $("clip"), over = $("over"), stage = $("stage"), final = $("final");
   var ua = navigator.userAgent || "";
   var iOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var android = /Android/.test(ua);
@@ -27,12 +27,13 @@
     now = id;
     if (id !== "start" && !(history.state && history.state.cam)) try { history.pushState({ cam: 1 }, ""); } catch (e) {}
     if (id !== "camera") stopCamera();
+    if (id !== "preview") clipView.pause();
     window.scrollTo(0, 0);
   }
   window.addEventListener("popstate", function () { // the phone's Back button goes back one screen, not out of the page
     if (now === "one") { show("list"); }
     else if (now === "hold") show("preview");
-    else if (now === "list" || now === "preview" || (now === "side" && shot)) { if (now === "side") show("preview"); else toCamera(); }
+    else if (now === "list" || now === "preview" || (now === "side" && (shot || clip))) { if (now === "side") show("preview"); else toCamera(); }
     else { show("start"); return; }
   });
   function toast(t, ms) { var e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { e.hidden = true; }, ms || 3200); }
@@ -42,6 +43,7 @@
 
   function stopCamera() {
     turn++;
+    if (rec) dropRec();
     if (stream) stream.getTracks().forEach(function (t) { t.onended = null; t.stop(); });
     stream = null; live.srcObject = null;
   }
@@ -68,10 +70,11 @@
       var track = s.getVideoTracks()[0], set = track.getSettings ? track.getSettings() : {}, caps = {};
       try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch (e) {}
       torch = !!caps.torch;
+      $("camera").classList.toggle("can-hold", canVideo());
       live.classList.toggle("mirror", (set.facingMode || facing) === "user");
       $("flash").style.visibility = facing === "user" || torch ? "" : "hidden";
       live.srcObject = s;
-      track.onended = function () { if (mine === turn && !document.hidden) startCamera(); };
+      track.onended = function () { if (mine !== turn) return; if (rec) endRec(); else if (!document.hidden) startCamera(); };
       var go = live.play(); if (go && go.catch) go.catch(function () {});
       waitForPicture(mine, 0);
     }, function (e) {
@@ -89,9 +92,11 @@
   }
   document.addEventListener("visibilitychange", function () {
     if (now !== "camera") return;
+    if (rec) { if (document.hidden) endRec(); return; }   // what was recorded so far is kept, and shown
     if (document.hidden) stopCamera(); else startCamera();
   });
   function flip() {
+    if (rec) return;
     facing = facing === "user" ? "environment" : "user"; S.remember("facing", facing);
     setFlash(false); startCamera();
   }
@@ -106,12 +111,13 @@
       var w = stage.clientWidth, h = stage.clientHeight, k = Math.min(window.devicePixelRatio || 1, 2);
       if (!w || !h) return;
       over.width = Math.round(w * k); over.height = Math.round(h * k);
-      L.dress(over.getContext("2d"), over.width, over.height, L.list[look], eventNow());
-      live.style.filter = live.style.webkitFilter = L.css(L.list[look]);
+      L.dress(over.getContext("2d"), over.width, over.height, L.list[rec ? 0 : look], eventNow());
+      live.style.filter = live.style.webkitFilter = L.css(L.list[rec ? 0 : look]);   // videos are plain, so show them plain
     }
     Array.prototype.forEach.call(document.querySelectorAll(".look"), function (e) { e.textContent = L.list[look].name; });
   }
   function turnLook(d) {
+    if (rec || clip) return;
     look = (look + d + L.list.length) % L.list.length;
     layout();
     if (now === "preview") { compose(); var e = $("look-now"); e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); }
@@ -135,7 +141,10 @@
   var raw = null, shot = null, making = 0;
   function newCanvas(w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
   function free(c) { if (c) c.width = c.height = 0; }   // gives the memory back at once on iPhones
-  function clearShot() { making++; free(raw); raw = null; shot = null; }
+  function clearShot() {
+    making++; free(raw); raw = null; shot = null;
+    if (clip) { clipView.pause(); clipView.removeAttribute("src"); clipView.load(); URL.revokeObjectURL(clip.url); clip = null; }
+  }
   function fit(w, h) { var k = Math.min(1, C.longSide / Math.max(w, h)); return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))]; }
 
   function grab() { // exactly the part of the camera picture that is on the screen
@@ -165,7 +174,112 @@
     });
   }
 
-  function useRaw(c) { clearShot(); raw = c; show("preview"); $("again").textContent = fromPhone ? "Choose again" : "Retake"; sideLine(); compose(); }
+  // ---------- short videos: hold the round button ----------
+  // Recorded straight from the camera, with no frame or colour: recording a drawn picture is not dependable on iPhones.
+  var rec = null, clip = null, press = null, skipClick = 0, mic = null, asking = false, cannot = false, kind0;
+  function videoType() { // the kind that plays on the most phones, first
+    if (kind0 !== undefined) return kind0;
+    kind0 = null;
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported) ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", iOS ? "video/mp4" : "", "video/mp4;codecs=avc1.42E01E,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].some(function (t) { if (t && MediaRecorder.isTypeSupported(t)) { kind0 = t; return true; } });
+    return kind0;
+  }
+  function canVideo() { return !cannot && (C.video === true || (C.video === "practice" && practice)) && !!videoType(); }
+  function microphone() { // asked for only when the first video is made; without it the video simply has no sound
+    if (mic === "no") return Promise.resolve(null);
+    asking = true;
+    return navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then(function (s) { asking = false; mic = "yes"; return s.getAudioTracks()[0]; }, function () { asking = false; mic = "no"; return null; });
+  }
+  function holding() {
+    var p = press, mine = turn, first = mic === null;
+    if (!p || asking || !stream) return;
+    p.held = true;
+    microphone().then(function (a) {
+      if (mine === turn && press === p && !document.hidden) { startRec(a); return; }
+      if (a) a.stop();
+      if (first && now === "camera") toast(a ? "Ready. Press and hold to record." : "Videos will have no sound. Press and hold to record.", 5000);
+    });
+  }
+  function startRec(audio) {
+    var me = { parts: [], size: 0, audio: audio, t0: Date.now() }, tracks = [stream.getVideoTracks()[0]], type = videoType();
+    if (audio) tracks.push(audio);
+    try {
+      me.poster = poster();
+      me.r = new MediaRecorder(new MediaStream(tracks), { mimeType: type, videoBitsPerSecond: 3000000, audioBitsPerSecond: 96000 });
+      me.r.ondataavailable = function (e) { if (e.data && e.data.size) { me.parts.push(e.data); me.size += e.data.size; if (me.size > C.videoMB * 1048576) endRec(); } };
+      me.r.onstop = function () { doneRec(me); };
+      me.r.onerror = function () { endRec(); };
+      me.r.start(1000);   // in one second pieces: in one piece, newer iPhones freeze the picture part way
+    } catch (e) { if (audio) audio.stop(); cannot = true; $("camera").classList.remove("can-hold"); toast("This phone cannot record videos here. Tap for a photo.", 4500); return; }
+    rec = me;
+    if (flash && torch && !live.classList.contains("mirror")) { me.torch = true; setTorch(true); }
+    $("camera").classList.add("recording");
+    layout(); tick();
+    me.clock = setInterval(tick, 200);
+  }
+  function tick() {
+    var s = (Date.now() - rec.t0) / 1000;
+    $("rec").textContent = (rec.audio ? "Recording " : "Recording, no sound ") + Math.min(C.videoSeconds, Math.floor(s)) + " of " + C.videoSeconds + " s";
+    $("shutter").style.setProperty("--done", Math.min(1, s / C.videoSeconds));
+    if (s >= C.videoSeconds) endRec();
+  }
+  function endRec() {
+    var me = rec; if (!me || me.ending) return;
+    me.ending = true; clearInterval(me.clock);
+    try { me.r.stop(); } catch (e) {}
+    me.late = setTimeout(function () { doneRec(me); }, 3000);   // in case the phone never says it has finished
+  }
+  function tidyRec(me) {
+    clearInterval(me.clock); clearTimeout(me.late);
+    if (me.audio) me.audio.stop();
+    if (me.torch && stream) setTorch(false);
+    rec = null; $("camera").classList.remove("recording"); layout();
+  }
+  function dropRec() { var me = rec; if (!me) return; me.r.ondataavailable = me.r.onstop = me.r.onerror = null; try { me.r.stop(); } catch (e) {} tidyRec(me); }
+  function doneRec(me) {
+    if (rec !== me) return;
+    tidyRec(me);
+    var k = /mp4/.test(me.r.mimeType || videoType()) ? "mp4" : "webm", blob = new Blob(me.parts, { type: "video/" + k }), mine = ++making;
+    if (blob.size < 5000) { toast("That video did not work. Please try again.", 4500); if (!stream || document.hidden) return; startCamera(); return; }
+    $("shutter").disabled = true;
+    toJpeg(me.poster, 0.74).then(function (th) {
+      free(me.poster);
+      if (mine !== making || now !== "camera") return;
+      useClip({ blob: blob, kind: k, th: th });
+    }).catch(function () { $("shutter").disabled = false; toast("That video did not work. Please try again.", 4500); });
+  }
+  function poster() { // the whole camera picture, small, as it will be in the video
+    var k = Math.min(1, C.thumbSide / Math.max(live.videoWidth, live.videoHeight)), c = newCanvas(Math.round(live.videoWidth * k), Math.round(live.videoHeight * k)), x = c.getContext("2d");
+    x.imageSmoothingQuality = "high"; x.drawImage(live, 0, 0, c.width, c.height); return c;
+  }
+  function useClip(c) {
+    clearShot(); fromPhone = false; clip = c; clip.url = URL.createObjectURL(c.blob);
+    $("preview").classList.add("is-clip"); $("save").disabled = false; $("again").textContent = "Retake";
+    show("preview"); sideLine();
+    clipView.muted = false; clipView.src = clip.url;
+    var go = clipView.play(); if (go && go.catch) go.catch(function () { if (!clip) return; clipView.muted = true; var g = clipView.play(); if (g && g.catch) g.catch(function () {}); });
+  }
+  clipView.addEventListener("loadedmetadata", function () { sizeFinal(); });
+
+  var shutter = $("shutter");
+  shutter.addEventListener("pointerdown", function (e) {
+    if (!e.isPrimary || e.button || shutter.disabled || rec) return;
+    try { shutter.setPointerCapture(e.pointerId); } catch (x) {}
+    press = { at: Date.now(), t: canVideo() ? setTimeout(holding, mic === null ? 800 : 450) : 0 };   // a slow tap must not bring up the microphone question
+  });
+  function letGo(e) {
+    var p = press; if (!p) return;
+    press = null; clearTimeout(p.t);
+    var up = e.type === "pointerup";
+    if (!p.held) { if (up && Date.now() - p.at > 300) { skipClick = Date.now(); fromPhone = false; take(); } return; }   // some phones send no click after a slow press
+    skipClick = Date.now();
+    if (!rec) return;
+    if (Date.now() - rec.t0 < 700) { dropRec(); if (up) { fromPhone = false; take(); } }   // a slow tap, not a video
+    else endRec();
+  }
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { shutter.addEventListener(n, letGo); });
+  shutter.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  function useRaw(c) { clearShot(); raw = c; $("preview").classList.remove("is-clip"); show("preview"); $("again").textContent = fromPhone ? "Choose again" : "Retake"; sideLine(); compose(); }
 
   function compose() {
     if (!raw) return;
@@ -183,9 +297,11 @@
     compose.done = p;
   }
   function sizeFinal() { // show the whole picture, as large as it will go
-    if (now !== "preview" || !raw) return;
-    var b = $("shot"), W = b.clientWidth - 16, H = b.clientHeight - 8 - parseFloat(getComputedStyle(b).paddingTop), k = Math.min(W / raw.width, H / raw.height);
-    final.style.width = Math.floor(raw.width * k) + "px"; final.style.height = Math.floor(raw.height * k) + "px";
+    if (now !== "preview" || !(raw || clip)) return;
+    var pic = raw || { width: clipView.videoWidth, height: clipView.videoHeight }, el = raw ? final : clipView;
+    if (!pic.width) return;
+    var b = $("shot"), W = b.clientWidth - 16, H = b.clientHeight - 8 - parseFloat(getComputedStyle(b).paddingTop), k = Math.min(W / pic.width, H / pic.height);
+    el.style.width = Math.floor(pic.width * k) + "px"; el.style.height = Math.floor(pic.height * k) + "px";
   }
   window.addEventListener("resize", sizeFinal);
   // A picture re-drawn on a canvas carries no location, time or phone details: only the picture itself.
@@ -234,20 +350,22 @@
 
   // ---------- sending ----------
   function send() {
-    var b = $("send"); if (b.disabled || !raw) return;
+    var b = $("send"); if (b.disabled || !(raw || clip)) return;
     b.disabled = true;
-    var by = $("by").value.trim(), msg = $("msg").value.trim();
-    compose.done.then(function (s) {
+    var by = $("by").value.trim(), msg = $("msg").value.trim(), film = clip, what = film ? "video" : "photo";
+    (film ? Promise.resolve({ img: film.blob, th: film.th }) : compose.done).then(function (s) {
       s = s || shot; if (!s) throw new Error("not ready");
       return Promise.all([bytes(s.img), bytes(s.th)]);
     }).then(function (r) {
       S.remember("by", by);
-      return S.add({ ev: folder(), side: side(), by: by, msg: msg, at: Date.now(), img: r[0], th: r[1] });
+      var p = { ev: folder(), side: side(), by: by, msg: msg, at: Date.now(), img: film ? null : r[0], th: r[1] };
+      if (film) p.vid = film.kind;
+      return S.add(p, film ? r[0] : null);
     }).then(function (r) {
       b.disabled = false; $("msg").value = "";
       var off = navigator.onLine === false;
       $("thanks-big").textContent = by ? "Thank you, " + by.split(/\s+/)[0] + "!" : "Thank you!";
-      $("thanks-small").textContent = !r.kept ? "Please keep this page open until your photo is sent." : off ? "No internet right now. Your photo is safe on this phone and will go when the signal is back." : "Your photo is on its way to Aafia and Irfan.";
+      $("thanks-small").textContent = !r.kept ? "Please keep this page open until your " + what + " is sent." : off ? "No internet right now. Your " + what + " is safe on this phone and will go when the signal is back." : "Your " + what + " is on its way to Aafia and Irfan.";
       $("thanks").hidden = false;
       setTimeout(function () { $("thanks").hidden = true; }, !r.kept || off ? 3400 : 1500);
       toCamera();
@@ -255,15 +373,15 @@
   }
 
   function save() {
-    if (!shot) return;
-    var name = "Aafia-and-Irfan-" + eventNow() + ".jpg", file = null;
-    try { file = new File([shot.img], name, { type: "image/jpeg" }); } catch (e) {}
+    if (!shot && !clip) return;
+    var data = clip ? clip.blob : shot.img, name = "Aafia-and-Irfan-" + eventNow() + (clip ? "." + clip.kind : ".jpg"), file = null;
+    try { file = new File([data], name, { type: data.type }); } catch (e) {}
     if (iOS && file && navigator.canShare && navigator.canShare({ files: [file] })) { // the iPhone's own sheet, which has Save Image
-      navigator.share({ files: [file] }).catch(function (e) { if (e && e.name !== "AbortError") hold(); });
+      navigator.share({ files: [file] }).catch(function (e) { if (e && e.name !== "AbortError") { if (clip) toast("That did not work. Please try again."); else hold(); } });
       return;
     }
-    if (inApp || iOS) { hold(); return; }
-    var a = document.createElement("a"), u = URL.createObjectURL(shot.img);
+    if ((inApp || iOS) && !clip) { hold(); return; }
+    var a = document.createElement("a"), u = URL.createObjectURL(data);
     a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
     toast("Saved to your phone");
@@ -273,6 +391,11 @@
   // ---------- what this phone has sent ----------
   var photos = [], why = "", urls = {}, openId = null;
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+  function count(l) { // "2 photos", "1 video", "2 photos and 1 video"
+    var v = l.filter(function (p) { return p.vid; }).length, n = l.length - v;
+    return !v ? plural(n, "photo") : !n ? plural(v, "video") : plural(n, "photo") + " and " + plural(v, "video");
+  }
+  function inState(st) { return photos.filter(function (p) { return p.st === st; }); }
   function words(p) {
     if (p.st === "sent") return "Sent";
     if (p.st === "removing") return "Removing";
@@ -281,9 +404,9 @@
   }
   S.onchange(function (list, note) {
     photos = list.filter(function (p) { return practice || p.ev !== "practice"; }); why = note;
-    var wait = photos.filter(function (p) { return p.st === "wait"; }).length, no = photos.filter(function (p) { return p.st === "no"; }).length, chip = $("chip");
+    var w = inState("wait"), n0 = inState("no"), wait = w.length, no = n0.length, chip = $("chip");
     chip.hidden = !wait && !no;
-    chip.textContent = wait ? (why ? "Waiting to send: " + wait : "Sending " + plural(wait, "photo")) : plural(no, "photo") + " not sent";
+    chip.textContent = wait ? (why ? "Waiting to send: " + wait : "Sending " + count(w)) : count(n0) + " not sent";
     var first = photos.filter(function (p) { return p.st !== "removing"; })[0];
     document.querySelector(".mini").style.backgroundImage = first ? "url(" + url(first) + ")" : "";
     Object.keys(urls).forEach(function (k) { if (!photos.some(function (p) { return p.id === k; })) { URL.revokeObjectURL(urls[k]); delete urls[k]; } });
@@ -292,32 +415,33 @@
   });
   function url(p) { return urls[p.id] || (urls[p.id] = URL.createObjectURL(new Blob([p.th], { type: "image/jpeg" }))); }
   function drawList() {
-    var wait = photos.filter(function (p) { return p.st === "wait"; }).length, no = photos.filter(function (p) { return p.st === "no"; }).length, t;
-    if (!photos.length) t = "Nothing sent yet. Your photos will show here after you send them.";
-    else if (wait) t = why === "closed" ? "Sending is switched off for now. Your photos are safe on this phone and will go when it is back on."
-      : why === "offline" || why === "weak" ? plural(wait, "photo") + " waiting to send. They are safe on this phone. Keep this page open, or open it again when the internet is better."
-      : why === "off" ? plural(wait, "photo") + " waiting to send. They are safe on this phone."
-      : "Sending " + plural(wait, "photo") + ". Please keep this page open.";
-    else if (no) t = "Some photos were not sent. Tap one to see why.";
+    var w = inState("wait"), wait = w.length, no = inState("no").length, t;
+    if (!photos.length) t = "Nothing sent yet. What you send will show here.";
+    else if (wait) t = why === "closed" ? "Sending is switched off for now. What you took is safe on this phone and will go when it is back on."
+      : why === "offline" || why === "weak" ? count(w) + " waiting to send. They are safe on this phone. Keep this page open, or open it again when the internet is better."
+      : why === "off" ? count(w) + " waiting to send. They are safe on this phone."
+      : "Sending " + count(w) + ". Please keep this page open.";
+    else if (no) t = "Some were not sent. Tap one to see why.";
     else t = "All sent. Thank you!";
     $("list-status").textContent = t;
     var g = $("grid"), keep = {};
     photos.forEach(function (p, i) {
       var b = g.querySelector('[data-id="' + p.id + '"]');
-      if (!b) { b = document.createElement("button"); b.type = "button"; b.dataset.id = p.id; b.appendChild(document.createElement("span")); b.style.backgroundImage = "url(" + url(p) + ")"; b.setAttribute("aria-label", "Open this photo"); }
-      b.className = p.st; var w = words(p); if (b.firstChild.textContent !== w) b.firstChild.textContent = w;
+      if (!b) { b = document.createElement("button"); b.type = "button"; b.dataset.id = p.id; b.appendChild(document.createElement("span")); b.style.backgroundImage = "url(" + url(p) + ")"; b.setAttribute("aria-label", p.vid ? "Open this video" : "Open this photo"); }
+      b.className = p.st + (p.vid ? " film" : ""); var say = words(p); if (b.firstChild.textContent !== say) b.firstChild.textContent = say;
       if (g.children[i] !== b) g.insertBefore(b, g.children[i] || null);
       keep[p.id] = 1;
     });
     Array.prototype.slice.call(g.children).forEach(function (b) { if (!keep[b.dataset.id]) b.remove(); });
   }
   function fillOne(p) {
+    var what = p.vid ? "video" : "photo"; $("one-img").alt = "Your " + what;
     $("one-img").src = url(p);
     $("one-text").textContent = p.st === "sent" ? "Sent to Aafia and Irfan." : p.st === "removing" ? "Removing it. This finishes when the internet allows."
-      : p.st === "no" ? (p.why === "limit" ? "This phone has sent as many photos as we can take. Thank you! This one is still here on your phone." : "This picture could not be accepted. It is still here on your phone.")
+      : p.st === "no" ? (p.why === "space" ? "There is no more room for videos right now, but photos still work. This one is still here on your phone." : "This " + what + " could not be accepted. It is still here on your phone.")
       : "Waiting to send. It is safe on this phone.";
     $("one-remove").hidden = p.st === "removing"; $("one-retry").hidden = p.st !== "no";
-    $("one-remove").textContent = "Remove this photo"; $("one-remove").dataset.sure = "";
+    $("one-remove").textContent = "Remove this " + what; $("one-remove").dataset.sure = "";
   }
 
   // ---------- when the live camera will not open ----------
@@ -360,12 +484,12 @@
   on("help-copy", copyLink);
   // leaving for another browser leaves waiting photos behind in this one, so say so first
   $("help-browser").addEventListener("click", function (e) {
-    var n = photos.filter(function (p) { return p.st === "wait"; }).length;
-    if (n && !confirm(plural(n, "photo") + " still waiting to send from here. They only go while this page is open. Leave anyway?")) e.preventDefault();
+    var l = inState("wait");
+    if (l.length && !confirm(count(l) + " still waiting to send from here. They only go while this page is open. Leave anyway?")) e.preventDefault();
   });
   on("flip", flip);
   on("flash", function () { setFlash(!flash); });
-  on("shutter", function () { fromPhone = false; take(); });
+  on("shutter", function () { if (rec || Date.now() - skipClick < 700) return; fromPhone = false; take(); });
   on("mine", function () { show("list"); drawList(); });
   on("chip", function () { show("list"); drawList(); });
   on("list-back", function () { useLive ? withSide(toCamera) : help("phone"); });
