@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Our photos</title>
+  <meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#2E0910">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="review.css">
+</head>
+<body>
+<section id="in" class="screen sheet">
+  <form class="sheet-in" id="in-form">
+    <h2 id="in-title">Our photos</h2>
+    <p class="help" id="in-help">One moment.</p>
+    <div class="fields" id="in-fields" hidden>
+      <input id="pass" type="password" minlength="6" autocomplete="current-password" aria-label="Passcode" placeholder="Passcode">
+      <button type="submit" class="btn big" id="in-go">Open</button>
+    </div>
+  </form>
+</section>
+
+<section id="all" class="screen page" hidden>
+  <header><h2 id="all-title"></h2><button type="button" class="btn soft back" id="fresh">Refresh</button></header>
+  <div class="tabs" id="events" role="group" aria-label="Event"></div>
+  <div class="tabs small" id="marks" role="group" aria-label="Show"></div>
+  <p class="status" id="count" role="status"></p>
+  <div class="grid" id="grid"></div>
+  <div class="foot"><button type="button" class="btn soft" id="switch" hidden></button><p class="help" id="space"></p></div>
+</section>
+
+<section id="big" class="screen" hidden>
+  <button type="button" class="btn soft back" id="big-close">Back</button>
+  <div class="shot" id="big-shot"><img id="big-img" alt=""><button type="button" class="arrow" id="prev" aria-label="Photo before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="arrow" id="next" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="panel">
+    <p class="who" id="big-who"></p>
+    <div class="three"><button type="button" class="btn soft" id="keep" aria-pressed="false">Keep</button><button type="button" class="btn soft" id="hide" aria-pressed="false">Hide</button><button type="button" class="btn soft" id="down">Save</button></div>
+    <button type="button" class="line" id="move" hidden>This belongs on the women’s side</button>
+  </div>
+</section>
+<div id="toast" role="status" hidden></div>
+<script src="../config.js"></script>
+<script src="review.js"></script>
+</body>
+</html>

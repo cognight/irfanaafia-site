@@ -1,0 +1,17 @@
+// Guest camera (irfanaafia.com/camera): settings. This is the one place to change dates and limits.
+window.CAMERA = {
+  // Where photos are sent, one address for each side of the hall. Empty means "not connected yet".
+  sendTo: { men: "", women: "" },
+
+  events: {
+    shadi:  { name: "Shadi",  date: "January 5, 2027" },
+    walima: { name: "Walima", date: "January 11, 2027" }
+  },
+  // From this moment the page is the Walima camera (new date on the frames, and it asks the side again).
+  walimaFrom: "2027-01-08T12:00:00-06:00",
+
+  longSide: 2048,      // photos are made this big, at most, on the long side
+  quality: 0.86,
+  thumbSide: 400,
+  maxPickMB: 80        // the biggest picture we try to open from a phone's own photos
+};
