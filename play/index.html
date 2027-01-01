@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#4a0112">
+<title>Aafia &amp; Irfan: play along</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<style>
+  :root { --serif: Didot, "Bodoni 72", "Playfair Display", "Noto Serif Display", Georgia, serif; --text: Baskerville, "Hoefler Text", "Noto Serif", Georgia, serif; --gold: #ffc655; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  html { background: #4a0112; }
+  body { min-height: 100vh; min-height: 100dvh; padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); display: flex; background: radial-gradient(circle at 50% 40%, #8a0a24, #4a0112 78%) fixed; color: #fff0d6; font: 600 22px/1.3 var(--text); }
+  main { flex: 1; min-width: 0; max-width: 560px; margin: 0 auto; padding: 26px 18px 20px; border: 4px solid var(--gold); outline: 2px solid #ffc65588; outline-offset: -11px; display: flex; flex-direction: column; justify-content: center; gap: 18px; text-align: center; }
+  h1 { font: 700 clamp(30px, 9vw, 46px)/1.12 var(--serif); color: #ffd98a; text-wrap: balance; }
+  h1.q { font-size: clamp(25px, 7.2vw, 38px); }
+  p { text-wrap: balance; }
+  .small { font-size: 18px; color: #ffe9c4; }
+  button { font: 700 clamp(22px, 6.4vw, 30px)/1.15 var(--text); color: #fff4e0; border: 3px solid var(--gold); border-radius: 0; padding: 12px 16px; min-height: 76px; width: 100%; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible, input:focus-visible { outline: 4px solid #fff3c4; outline-offset: 3px; }
+  .list { display: flex; flex-direction: column; gap: 12px; }
+  .opt { display: flex; align-items: center; gap: 16px; text-align: left; min-height: clamp(76px, 13vh, 112px); transition: opacity .3s, background .2s; }
+  .opt b { font: 700 1.35em/1 var(--serif); color: #ffe2a0; width: 1.1em; flex: none; }
+  .opt span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .c0 { background: #c2101f; } .c1 { background: #14714f; } .c2 { background: #b3530a; } .c3 { background: #c02556; }
+  .opt.on, .opt.right { background: #ffb52e; color: #5e0216; }
+  .opt.on b, .opt.right b { color: #7a0218; }
+  .opt[disabled] { cursor: default; }
+  .dim { opacity: .38; }
+  .bride { background: #c02556; } .groom { background: #14714f; }
+  input { font: 600 22px var(--text); width: 100%; min-height: 60px; padding: 8px 14px; border: 3px solid var(--gold); border-radius: 0; background: #ffe2d6; color: #5e0216; text-align: center; }
+  input::placeholder { color: #7a021899; }
+  .link { background: none; border: 0; min-height: 44px; font-size: 18px; color: #ffd27a; text-decoration: underline; padding: 6px; }
+  .score { display: flex; gap: 12px; } .score div { flex: 1; padding: 10px 6px; border: 3px solid var(--gold); font-size: 20px; } .score b { display: block; font: 700 40px/1.1 var(--serif); color: #fff3c4; }
+  .host button { background: #7a0218; min-height: 64px; } .host .go { background: #14714f; }
+</style>
+</head>
+<body>
+<main id="main" aria-live="polite"><h1>Aafia &amp; Irfan</h1><p>One moment...</p></main>
+<script type="module">
+const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
+const CONFIG = {apiKey: 'AIzaSyAJgykfCBDZQ4-_8FTY1ku6iw4YLECz9Ds', authDomain: 'our-new-home-9e2ac.firebaseapp.com', projectId: 'our-new-home-9e2ac', appId: '1:946311764353:web:6622412c9cc3de7033b080'}; // public by design; the database rules are the lock
+const ask = new URLSearchParams(location.search), HOST = ask.has('host');
+const TESTER = location.hostname === 'localhost' && ask.has('emu'); // pretend database on this computer
+// The plain address needs no code: the Shadi until Jan 7, the Walima after that. The film's player uses the same rule.
+const EVENT = ['shadi', 'walima', 'test'].includes(ask.get('e')) ? ask.get('e') : new Date() < new Date(2027, 0, 8) ? 'shadi' : 'walima';
+const SIDES = {bride: 'Bride’s side', groom: 'Groom’s side'};
+const main = document.getElementById('main');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const keep = { // some phones refuse storage in private windows; then it is only remembered until the page closes
+  mem: {},
+  get(k) { try { return localStorage.getItem('play.' + k); } catch { return this.mem[k] ?? null; } },
+  set(k, v) { this.mem[k] = v; try { localStorage.setItem('play.' + k, v); } catch {} },
+};
+let phone = keep.get('phone');
+if (!/^[a-z0-9]{16}$/.test(phone ?? '')) { phone = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => (x % 36).toString(36)).join(''); keep.set('phone', phone); }
+
+let ev = null, side = keep.get('side'), picking = !SIDES[side], note = '', F, db;
+let auth, U, user = null, list = null, votes = [], stop = []; // only the remote uses these
+const voteKey = () => `vote.${EVENT}.${ev.run}.${ev.n}`;
+const myVote = () => { const v = keep.get(voteKey()); return v === null || v === '' ? null : Number(v); };
+
+// ---------- what the phone shows
+function scores() {
+  const s = ev.score; if (!s || (s.bride == null && s.groom == null)) return '';
+  return `<div class="score">${Object.keys(SIDES).map((k) => `<div class="${k}">${SIDES[k]}<b>${s[k] == null ? '–' : s[k] + '%'}</b></div>`).join('')}</div><p class="small">Right answers so far</p>`;
+}
+function options(state) {
+  const mine = myVote();
+  return `<div class="list">${ev.options.map((o, i) => `<button class="opt c${i} ${state === 'reveal' ? (i === ev.answer ? 'right' : 'dim') : i === mine ? 'on' : state === 'locked' ? 'dim' : ''}" data-vote="${i}" aria-pressed="${i === mine}" ${state === 'open' ? '' : 'disabled'}><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
+}
+const page = {
+  lobby: () => `<h1>${keep.get('name') ? esc(keep.get('name')) + ', you’re in!' : 'You’re in!'}</h1><p>Look up, the film is about to start.</p><p class="small">You’re playing for the ${SIDES[side].toLowerCase()}. Keep this page open.</p><button class="link" data-side="">Change side</button>`,
+  watch: () => `<h1>Enjoy the film</h1><p>The next question will pop up here by itself.</p><p class="small">Keep this page open.</p>`,
+  ready: () => `<h1>Get ready...</h1><p>A question is coming.</p>`,
+  open: () => `<h1 class="q">${esc(ev.question)}</h1>${options('open')}<p class="small">${note || (myVote() == null ? 'Tap your answer.' : 'Your vote is in. You can still change it.')}</p>`,
+  locked: () => `<h1>${myVote() == null ? 'Voting is closed' : 'Locked in!'}</h1>${options('locked')}<p class="small">${note || 'Look up for the answer...'}</p>`,
+  reveal: () => { const m = myVote(); return `<h1>${m == null ? 'The answer' : m === ev.answer ? 'You got it!' : 'Not this time!'}</h1>${m == null || m === ev.answer ? '' : `<p class="small">You picked ${esc(ev.options[m])}.</p>`}${options('reveal')}${scores()}`; },
+  final: () => { const s = ev.score ?? {}, a = s.bride ?? -1, b = s.groom ?? -1, win = a > b ? 'bride' : 'groom'; return a < 0 && b < 0 ? `<h1>Thank you for playing!</h1><p>Enjoy the rest of the film.</p>` : `<h1>${a === b ? 'It’s a tie!' : `The ${SIDES[win].toLowerCase()} wins!`}</h1><p>${a === b ? 'Nobody gets to brag.' : win === side ? 'That’s you. Well played!' : 'Next time!'}</p>${scores()}`; },
+};
+function render() {
+  if (HOST) return renderHost();
+  if (picking) {
+    main.innerHTML = `<h1>Aafia &amp; Irfan</h1><p>Play along with the film. Whose side are you on?</p><div class="list"><button class="bride" data-side="bride">Bride’s side</button><button class="groom" data-side="groom">Groom’s side</button></div><label class="small" for="nm">Your name, if you like. It stays on your phone.</label><input id="nm" maxlength="24" autocomplete="given-name" placeholder="Name" value="${esc(keep.get('name') ?? '')}">`;
+    return;
+  }
+  main.innerHTML = (page[ev?.phase] ?? page.lobby)();
+  window.onShown?.(ev);
+}
+
+// ---------- taps
+main.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; stayAwake();
+  if ('side' in b.dataset) {
+    const nm = document.getElementById('nm'); if (nm) keep.set('name', nm.value.trim());
+    if (!b.dataset.side) picking = true; else { side = b.dataset.side; keep.set('side', side); picking = false; join(); }
+    render();
+  } else if ('vote' in b.dataset) vote(Number(b.dataset.vote));
+  else if (b.dataset.host) hostTap(b.dataset.host);
+});
+function join() { if (db && ev?.run && !picking && !HOST) F.setDoc(F.doc(db, 'play', EVENT, 'guests', `${ev.run}_${phone}`), {run: ev.run, side, phone}).catch(() => {}); }
+function vote(choice) {
+  if (ev?.phase !== 'open') return;
+  const key = voteKey(), before = keep.get(key) ?? '', {run, n} = ev;
+  keep.set(key, String(choice)); note = ''; render();
+  F.setDoc(F.doc(db, 'play', EVENT, 'votes', `${run}_${n}_${phone}`), {run, n, side, choice, phone}).catch(() => {
+    if (keep.get(key) !== String(choice)) return; // a newer tap has taken over
+    keep.set(key, before); if (voteKey() === key) { note = 'That one was just too late.'; render(); }
+  });
+}
+
+// ---------- staying awake and connected
+let lock = null;
+async function stayAwake() { try { if (!lock || lock.released) lock = await navigator.wakeLock.request('screen'); } catch {} }
+let hiddenAt = 0;
+async function reconnect() { if (!db) return; try { await F.disableNetwork(db); } finally { await F.enableNetwork(db); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); return; } stayAwake(); if (Date.now() - hiddenAt > 3000) reconnect(); });
+addEventListener('online', reconnect);
+
+// ---------- connection. A phone listens to one small record only: the film's current moment.
+async function connect() {
+  const [A, Fs] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-firestore.js')]); F = Fs;
+  const app = A.initializeApp(CONFIG); db = F.getFirestore(app);
+  if (HOST) await hostStart(app); else if (TESTER) F.connectFirestoreEmulator(db, 'localhost', 8080);
+  const listen = () => F.onSnapshot(F.doc(db, 'play', EVENT), (d) => {
+    const old = ev; ev = d.data() ?? null;
+    if (ev && ev.run !== old?.run) join();
+    if (!HOST && (ev?.phase !== old?.phase || ev?.n !== old?.n)) note = '';
+    if (!picking || HOST) render();
+  }, () => setTimeout(listen, 3000));
+  listen();
+}
+render();
+(async function go(wait) { try { await connect(); } catch { setTimeout(() => go(Math.min(wait * 2, 15000)), wait); } })(1500);
+
+// ---------- the remote (?host): the backup when the hall plays the plain video file itself. Works only for Irfan's account.
+async function hostStart(app) {
+  if (TESTER) { F.connectFirestoreEmulator(db, 'localhost', 8080, {mockUserToken: {sub: 'irfan', email: ask.get('emu') || 'irfanimran016@gmail.com', email_verified: true}}); user = {}; return hostListen(); }
+  U = await import(SDK + 'firebase-auth.js'); auth = U.getAuth(app);
+  U.onAuthStateChanged(auth, (u) => { user = u; stop.forEach((f) => f()); stop = []; list = null; if (u) hostListen(); render(); });
+}
+function hostListen() {
+  const no = () => { note = 'This account can’t run the game.'; render(); };
+  stop.push(F.onSnapshot(F.doc(db, 'play', EVENT, 'private', 'questions'), (d) => { list = d.data()?.list ?? []; render(); }, no));
+  stop.push(F.onSnapshot(F.collection(db, 'play', EVENT, 'votes'), (s) => { votes = s.docs.map((d) => d.data()); render(); }, no));
+}
+function tally(run, upTo) { // each side's share of right answers, because the sides are different sizes
+  const t = {bride: [0, 0], groom: [0, 0]};
+  for (const v of votes) if (v.run === run && v.n <= upTo) { t[v.side][1]++; if (v.choice === list[v.n - 1]?.answer) t[v.side][0]++; }
+  const p = ([a, b]) => (b ? Math.round((a / b) * 100) : null); return {bride: p(t.bride), groom: p(t.groom)};
+}
+function hostTap(what) {
+  if (what === 'in') return U.signInWithPopup(auth, new U.GoogleAuthProvider()).catch(() => {});
+  const run = ev?.run ?? Date.now(), n = ev?.n ?? 0, put = (phase, k, extra) => F.setDoc(F.doc(db, 'play', EVENT), {run, n: k, of: list.length, phase, ...(k && phase !== 'lobby' ? {question: list[k - 1].question, options: list[k - 1].options} : {}), ...extra});
+  const q = list[n - 1], shown = () => ({answer: q.answer, line: q.line, score: tally(run, n)});
+  const act = {
+    next: () => put('open', n + 1), lock: () => put('locked', n), reveal: () => put('reveal', n, shown()), final: () => put('final', n, shown()),
+    reset: () => confirm('Start a fresh game? Scores go back to zero.') && F.setDoc(F.doc(db, 'play', EVENT), {run: Date.now(), n: 0, of: list.length, phase: 'lobby'}),
+  }[what]; Promise.resolve(act?.()).catch(() => { note = 'That did not go through. Try again.'; render(); });
+}
+function renderHost() {
+  const b = (k, s, on, go) => `<button data-host="${k}" class="${go ? 'go' : ''} ${on ? '' : 'dim'}" ${on ? '' : 'disabled'}>${s}</button>`;
+  if (!user) { main.innerHTML = `<h1>Remote</h1><p>Only Irfan’s account can run the game.</p><div class="host list">${b('in', 'Sign in with Google', !!auth, true)}</div>`; return; }
+  if (!list) { main.innerHTML = `<h1>Remote</h1><p>${note || 'Connecting...'}</p>`; return; }
+  const ph = ev?.phase, n = ev?.n ?? 0, cast = votes.filter((v) => v.run === ev?.run && v.n === n).length, done = ph === 'reveal' || ph === 'final';
+  main.innerHTML = list.length ? `<h1>Remote</h1><p class="small">${EVENT === 'test' ? 'Test game' : EVENT === 'shadi' ? 'Shadi' : 'Walima'}. Question ${n} of ${list.length}, ${esc(ph ?? 'not started')}, ${cast} votes</p><p>${esc(ev?.question ?? '')}</p>
+    <div class="host list">${b('next', `Send question ${Math.min(n + 1, list.length)}`, n < list.length && ph !== 'open' && ph !== 'locked', true)}${b('lock', 'Lock votes', ph === 'open')}${b('reveal', 'Show the answer', ph === 'open' || ph === 'locked')}${b('final', 'Show who won', done && n === list.length)}${b('reset', 'Start a fresh game', true)}</div><p class="small">${note || 'Use this only when the film’s own player isn’t running.'}</p>` : `<h1>Remote</h1><p>Open the film’s player once while signed in. It saves the questions here.</p>`;
+}
+</script>
+</body>
+</html>
