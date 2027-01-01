@@ -1,6 +1,6 @@
 // Lets the camera page open again when the hall internet drops. It only ever handles files inside /camera/.
-var NAME = "wedding-camera-2";
-var FILES = ["./", "style.css?v=2", "config.js?v=2", "looks.js?v=2", "store.js?v=2", "app.js?v=2", "art/arch.webp?v=1", "art/garland.webp?v=1", "art/bush.webp?v=1", "art/names.webp?v=1", "art/date-shadi.webp?v=1", "art/date-walima.webp?v=1"];
+var NAME = "wedding-camera-4";
+var FILES = ["./", "style.css?v=4", "config.js?v=4", "looks.js?v=4", "store.js?v=4", "app.js?v=4", "art/arch.webp?v=1", "art/garland.webp?v=1", "art/bush.webp?v=1", "art/names.webp?v=1", "art/date-shadi.webp?v=1", "art/date-walima.webp?v=1"];
 self.addEventListener("install", function (e) { e.waitUntil(caches.open(NAME).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf("wedding-camera-") === 0 && n !== NAME; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); }));

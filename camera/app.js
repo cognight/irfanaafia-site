@@ -176,11 +176,11 @@
 
   // ---------- short videos: hold the round button ----------
   // Recorded straight from the camera, with no frame or colour: recording a drawn picture is not dependable on iPhones.
-  var rec = null, clip = null, press = null, skipClick = 0, mic = null, asking = false, cannot = false, kind0;
+  var rec = null, clip = null, press = null, skipClick = 0, mic = null, asking = false, cannot = false, kind0, badKinds = {};
   function videoType() { // the kind that plays on the most phones, first
     if (kind0 !== undefined) return kind0;
     kind0 = null;
-    if (window.MediaRecorder && MediaRecorder.isTypeSupported) ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", iOS ? "video/mp4" : "", "video/mp4;codecs=avc1.42E01E,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].some(function (t) { if (t && MediaRecorder.isTypeSupported(t)) { kind0 = t; return true; } });
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported) ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", iOS ? "video/mp4" : "", "video/mp4;codecs=avc1.42E01E,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].some(function (t) { if (t && !badKinds[t] && MediaRecorder.isTypeSupported(t)) { kind0 = t; return true; } });
     return kind0;
   }
   function canVideo() { return !cannot && (C.video === true || (C.video === "practice" && practice)) && !!videoType(); }
@@ -207,7 +207,7 @@
       me.r = new MediaRecorder(new MediaStream(tracks), { mimeType: type, videoBitsPerSecond: 3000000, audioBitsPerSecond: 96000 });
       me.r.ondataavailable = function (e) { if (e.data && e.data.size) { me.parts.push(e.data); me.size += e.data.size; if (me.size > C.videoMB * 1048576) endRec(); } };
       me.r.onstop = function () { doneRec(me); };
-      me.r.onerror = function () { endRec(); };
+      me.r.onerror = function () { if (me.parts.length || me.ending) endRec(); else nextKind(me, type); };
       me.r.start(1000);   // in one second pieces: in one piece, newer iPhones freeze the picture part way
     } catch (e) { if (audio) audio.stop(); cannot = true; $("camera").classList.remove("can-hold"); toast("This phone cannot record videos here. Tap for a photo.", 4500); return; }
     rec = me;
@@ -215,6 +215,11 @@
     $("camera").classList.add("recording");
     layout(); tick();
     me.clock = setInterval(tick, 200);
+  }
+  function nextKind(me, type) { // some phones say they can make a kind of video and then cannot: try the next kind while the finger is still down
+    if (rec !== me) return;
+    var a = me.audio; me.audio = null; badKinds[type] = true; kind0 = undefined;
+    dropRec(); startRec(a);   // with no kinds left, startRec says so and photos carry on
   }
   function tick() {
     var s = (Date.now() - rec.t0) / 1000;
