@@ -639,15 +639,15 @@
     })();
   }
   function sendMany() {
-    var b = $("many-send"), l = batch.slice(), by = $("by").value.trim(), at = Date.now(), kept = true;
+    var b = $("many-send"), l = batch.slice(), at = Date.now(), kept = true;
     if (b.disabled || !l.length) return;
     b.disabled = true; b.dataset.busy = "1"; b.textContent = "One moment"; buzz();
     storing = l.reduce(function (before, q, i) { // each one leaves the page as soon as it is stored, so a second try never stores it twice
       return before.then(function () { return Promise.all([bytes(q.img), bytes(q.th)]); })
-        .then(function (r) { return S.add({ ev: folder(), side: C.side, by: by, msg: "", at: at + i, img: r[0], th: r[1] }); })
+        .then(function (r) { return S.add({ ev: folder(), side: C.side, at: at + i, img: r[0], th: r[1] }); })
         .then(function (r) { kept = kept && r.kept; batch.splice(batch.indexOf(q), 1); q.box.remove(); URL.revokeObjectURL(q.url); });
     }, Promise.resolve()).then(function () {
-      delete b.dataset.busy; dropBatch(); thank(by, l.length === 1 ? "picture is" : "pictures are", kept); if (now === "many") toCamera();
+      delete b.dataset.busy; dropBatch(); thank(l.length === 1 ? "picture is" : "pictures are", kept); if (now === "many") toCamera();
     }, function () { delete b.dataset.busy; sayMany(); toast("That did not work. Please tap Send again.", 4500); });
   }
 
@@ -656,30 +656,29 @@
   function send() {
     var b = $("send"); if (b.disabled || !(raw || clip)) return;
     b.disabled = $("again").disabled = true; buzz();
-    var by = $("by").value.trim(), msg = $("msg").value.trim(), film = clip, what = film ? "video" : "photo";
+    var film = clip, what = film ? "video" : "photo";
     storing = (film ? Promise.resolve({ img: film.blob, th: film.th }) : compose.done).then(function (s) {
       s = s || shot; if (!s) throw new Error("not ready");
       return Promise.all([bytes(s.img), bytes(s.th)]);
     }).then(function (r) {
-      S.remember("by", by);
-      var p = { ev: folder(), side: C.side, by: by, msg: msg, at: Date.now(), img: film ? null : r[0], th: r[1] };
+      var p = { ev: folder(), side: C.side, at: Date.now(), img: film ? null : r[0], th: r[1] };
       if (film) p.vid = film.kind;
       return S.add(p, film ? r[0] : null);
     }).then(function (r) {
-      b.disabled = false; $("msg").value = ""; $("fields").hidden = true; $("add-words").setAttribute("aria-expanded", "false");
+      b.disabled = false;
       var from = (film ? clipView : final).getBoundingClientRect(), small = film ? film.th : shot && shot.th;
-      thank(by, what + " is", r.kept); toCamera();
+      thank(what + " is", r.kept); toCamera();
       if (now === "camera" && small) fly(small, from);
     }).catch(function () { b.disabled = false; toast("That did not work. Please tap Send again.", 4500); }).then(function () { $("again").disabled = false; });
   }
 
   // The full thank-you once; after that the photo just slips into the corner. It never says "Sent": only My photos does, once the other end has it.
-  function thank(by, what, kept) {
+  function thank(what, kept) {
     var off = navigator.onLine === false, first = !S.recall("thanked." + folder()), them = / are$/.test(what) ? "They" : "It";
     var say = !kept ? "Please keep this page open until your " + what + " sent." : off ? "No internet right now. Your " + what + " safe on this phone and will go when the signal is back." : "Your " + what + " on the way to Aafia and Irfan.";
     if (!first) { if (!kept || off) toast(!kept ? say : "No internet. " + them + " will go when the signal is back.", 3400); return; }
     S.remember("thanked." + folder(), "1");
-    $("thanks-big").textContent = by ? "Thank you, " + by.split(/\s+/)[0] + "!" : "Thank you!";
+    $("thanks-big").textContent = "Thank you!";
     $("thanks-small").textContent = say; $("thanks").hidden = false;
     clearTimeout(thank.t); thank.t = setTimeout(function () { $("thanks").hidden = true; }, !kept || off ? 3400 : 1700);
   }
@@ -836,7 +835,6 @@
   on("save", save);
   on("send", send);
   on("hold-close", function () { show("preview"); sizeFinal(); });
-  on("add-words", function () { var f = $("fields"); f.hidden = !f.hidden; this.setAttribute("aria-expanded", !f.hidden); if (!f.hidden) $("by").focus(); sizeFinal(); });
   $("grid").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     var p = photos.filter(function (q) { return q.id === b.dataset.id; })[0]; if (!p) return;
@@ -859,7 +857,6 @@
   // ---------- start ----------
   $("start-date").textContent = C.events[eventNow()].date;
   $("practice").hidden = !practice;
-  $("by").value = S.recall("by") || "";
   $("hint").hidden = !!S.recall("took");
   L.load(); L.whenReady(function () {
     var art = $("arch"), go = function () { rounds(); if (now === "preview") compose(); };

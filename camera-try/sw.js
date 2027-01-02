@@ -1,6 +1,6 @@
 // Lets the camera page open again when the hall internet drops. It only ever handles files inside /camera-try/.
-var KEY = "camera-try-", NAME = KEY + "7";
-var FILES = ["./", "style.css?v=7", "config.js?v=7", "looks.js?v=7", "store.js?v=7", "app.js?v=7", "art/arch.webp?v=1", "art/garland.webp?v=1", "art/bush.webp?v=1", "art/names.webp?v=1", "art/date-shadi.webp?v=1", "art/date-walima.webp?v=1"];
+var KEY = "camera-try-", NAME = KEY + "8";
+var FILES = ["./", "style.css?v=8", "config.js?v=8", "looks.js?v=8", "store.js?v=8", "app.js?v=8", "art/arch.webp?v=1", "art/garland.webp?v=1", "art/bush.webp?v=1", "art/names.webp?v=1", "art/date-shadi.webp?v=1", "art/date-walima.webp?v=1"];
 self.addEventListener("install", function (e) { e.waitUntil(caches.open(NAME).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf(KEY) === 0 && n !== NAME; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); }));
