@@ -9,7 +9,7 @@
   var android = /Android/.test(ua);
   var inApp = /Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Snapchat|Line\/|TikTok|musical_ly|; wv\)/i.test(ua) || (iOS && !/Safari\//.test(ua));
   var query = new URLSearchParams(location.search);
-  var practice = query.has("practice");
+  var practice = C.practice === true && query.has("practice");
 
   // ---------- which event, which side ----------
   function eventNow() {

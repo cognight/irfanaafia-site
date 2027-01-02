@@ -46,7 +46,7 @@
     items.forEach(function (i) { var b = document.createElement("button"); b.type = "button"; b.textContent = i[1]; b.setAttribute("aria-pressed", i[0] === now); b.onclick = function () { pick(i[0]); }; box.appendChild(b); });
   }
   function tabs() {
-    pressed($("events"), [["shadi", "Shadi"], ["walima", "Walima"], ["practice", "Practice"]], ev, function (v) { ev = v; list = []; tabs(); load(); });
+    pressed($("events"), [["shadi", "Shadi"], ["walima", "Walima"], ["practice", "Practice"]].filter(function (i) { return C.practice || i[0] !== "practice"; }), ev, function (v) { ev = v; list = []; tabs(); load(); });
     pressed($("marks"), [["", "All"], ["keep", "Kept"], ["hide", "Hidden"]], show, function (v) { show = v; tabs(); draw(); });
   }
   function seen() { return list.filter(function (p) { return show ? p.mark === show : true; }); }
