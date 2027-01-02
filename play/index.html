@@ -28,12 +28,12 @@
   .opt.on, .opt.right { background: #ffb52e; color: #5e0216; }
   .opt.on b, .opt.right b { color: #7a0218; }
   .opt[disabled] { cursor: default; }
-  .dim { opacity: .38; }
-  .bride { background: #c02556; } .groom { background: #14714f; }
+  .dim { opacity: .38; } .lost { opacity: .72; }
+  .opt em { font: 700 1.25em/1 var(--serif); flex: none; }
+  .join { background: #14714f; }
   input { font: 600 22px var(--text); width: 100%; min-height: 60px; padding: 8px 14px; border: 3px solid var(--gold); border-radius: 0; background: #ffe2d6; color: #5e0216; text-align: center; }
   input::placeholder { color: #7a021899; }
   .link { background: none; border: 0; min-height: 44px; font-size: 18px; color: #ffd27a; text-decoration: underline; padding: 6px; }
-  .score { display: flex; gap: 12px; } .score div { flex: 1; padding: 10px 6px; border: 3px solid var(--gold); font-size: 20px; } .score b { display: block; font: 700 40px/1.1 var(--serif); color: #fff3c4; }
   .host button { background: #7a0218; min-height: 64px; } .host .go { background: #14714f; }
 </style>
 </head>
@@ -46,7 +46,6 @@ const ask = new URLSearchParams(location.search), HOST = ask.has('host');
 const TESTER = location.hostname === 'localhost' && ask.has('emu'); // pretend database on this computer
 // The plain address needs no code: the Shadi until Jan 7, the Walima after that. The film's player uses the same rule.
 const EVENT = ['shadi', 'walima', 'test'].includes(ask.get('e')) ? ask.get('e') : new Date() < new Date(2027, 0, 8) ? 'shadi' : 'walima';
-const SIDES = {bride: 'Bride’s side', groom: 'Groom’s side'};
 const main = document.getElementById('main');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const keep = { // some phones refuse storage in private windows; then it is only remembered until the page closes
@@ -57,33 +56,29 @@ const keep = { // some phones refuse storage in private windows; then it is only
 let phone = keep.get('phone');
 if (!/^[a-z0-9]{16}$/.test(phone ?? '')) { phone = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => (x % 36).toString(36)).join(''); keep.set('phone', phone); }
 
-let ev = null, side = keep.get('side'), picking = !SIDES[side], note = '', F, db;
+let ev = null, joining = !keep.get('joined'), note = '', F, db;
 let auth, U, user = null, list = null, votes = [], stop = []; // only the remote uses these
 const voteKey = () => `vote.${EVENT}.${ev.run}.${ev.n}`;
 const myVote = () => { const v = keep.get(voteKey()); return v === null || v === '' ? null : Number(v); };
 
 // ---------- what the phone shows
-function scores() {
-  const s = ev.score; if (!s || (s.bride == null && s.groom == null)) return '';
-  return `<div class="score">${Object.keys(SIDES).map((k) => `<div class="${k}">${SIDES[k]}<b>${s[k] == null ? '–' : s[k] + '%'}</b></div>`).join('')}</div><p class="small">Right answers so far</p>`;
-}
 function options(state) {
   const mine = myVote();
-  return `<div class="list">${ev.options.map((o, i) => `<button class="opt c${i} ${state === 'reveal' ? (i === ev.answer ? 'right' : 'dim') : i === mine ? 'on' : state === 'locked' ? 'dim' : ''}" data-vote="${i}" aria-pressed="${i === mine}" ${state === 'open' ? '' : 'disabled'}><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
+  return `<div class="list">${ev.options.map((o, i) => `<button class="opt c${i} ${state === 'reveal' ? (i === ev.answer ? 'right' : 'lost') : i === mine ? 'on' : state === 'locked' ? 'dim' : ''}" data-vote="${i}" aria-pressed="${i === mine}" ${state === 'open' ? '' : 'disabled'}><b>${'ABCD'[i]}</b><span>${esc(o)}</span>${state === 'reveal' && ev.totals ? `<em>${Number(ev.totals[i])}</em>` : ''}</button>`).join('')}</div>`;
 }
 const page = {
-  lobby: () => `<h1>${keep.get('name') ? esc(keep.get('name')) + ', you’re in!' : 'You’re in!'}</h1><p>Look up, the film is about to start.</p><p class="small">You’re playing for the ${SIDES[side].toLowerCase()}. Keep this page open.</p><button class="link" data-side="">Change side</button>`,
+  lobby: () => `<h1>${keep.get('name') ? esc(keep.get('name')) + ', you’re in!' : 'You’re in!'}</h1><p>Look up, the film is about to start.</p><p class="small">Keep this page open.</p><button class="link" data-join="">Change name</button>`,
   watch: () => `<h1>Enjoy the film</h1><p>The next question will pop up here by itself.</p><p class="small">Keep this page open.</p>`,
   ready: () => `<h1>Get ready...</h1><p>A question is coming.</p>`,
   open: () => `<h1 class="q">${esc(ev.question)}</h1>${options('open')}<p class="small">${note || (myVote() == null ? 'Tap your answer.' : 'Your vote is in. You can still change it.')}</p>`,
   locked: () => `<h1>${myVote() == null ? 'Voting is closed' : 'Locked in!'}</h1>${options('locked')}<p class="small">${note || 'Look up for the answer...'}</p>`,
-  reveal: () => { const m = myVote(); return `<h1>${m == null ? 'The answer' : m === ev.answer ? 'You got it!' : 'Not this time!'}</h1>${m == null || m === ev.answer ? '' : `<p class="small">You picked ${esc(ev.options[m])}.</p>`}${options('reveal')}${scores()}`; },
-  final: () => { const s = ev.score ?? {}, a = s.bride ?? -1, b = s.groom ?? -1, win = a > b ? 'bride' : 'groom'; return a < 0 && b < 0 ? `<h1>Thank you for playing!</h1><p>Enjoy the rest of the film.</p>` : `<h1>${a === b ? 'It’s a tie!' : `The ${SIDES[win].toLowerCase()} wins!`}</h1><p>${a === b ? 'Nobody gets to brag.' : win === side ? 'That’s you. Well played!' : 'Next time!'}</p>${scores()}`; },
+  reveal: () => { const m = myVote(); return `<h1>${m == null ? 'The answer' : m === ev.answer ? 'You got it!' : 'Not this time!'}</h1>${m == null || m === ev.answer ? '' : `<p class="small">You picked ${esc(ev.options[m])}.</p>`}${options('reveal')}${ev.totals ? '<p class="small">Everyone’s votes</p>' : ''}`; },
+  final: () => `<h1>Thank you for playing!</h1><p>Enjoy the rest of the film.</p>`,
 };
 function render() {
   if (HOST) return renderHost();
-  if (picking) {
-    main.innerHTML = `<h1>Aafia &amp; Irfan</h1><p>Play along with the film. Whose side are you on?</p><div class="list"><button class="bride" data-side="bride">Bride’s side</button><button class="groom" data-side="groom">Groom’s side</button></div><label class="small" for="nm">Your name, if you like. It stays on your phone.</label><input id="nm" maxlength="24" autocomplete="given-name" placeholder="Name" value="${esc(keep.get('name') ?? '')}">`;
+  if (joining) {
+    main.innerHTML = `<h1>Aafia &amp; Irfan</h1><p>Play along with the film on your phone.</p><label class="small" for="nm">Your name, if you like. It stays on your phone.</label><input id="nm" maxlength="24" autocomplete="given-name" placeholder="Name" value="${esc(keep.get('name') ?? '')}"><button class="join" data-join="1">Join the game</button>`;
     return;
   }
   main.innerHTML = (page[ev?.phase] ?? page.lobby)();
@@ -93,19 +88,19 @@ function render() {
 // ---------- taps
 main.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; stayAwake();
-  if ('side' in b.dataset) {
+  if ('join' in b.dataset) {
     const nm = document.getElementById('nm'); if (nm) keep.set('name', nm.value.trim());
-    if (!b.dataset.side) picking = true; else { side = b.dataset.side; keep.set('side', side); picking = false; join(); }
+    if (!b.dataset.join) joining = true; else { keep.set('joined', '1'); joining = false; join(); }
     render();
   } else if ('vote' in b.dataset) vote(Number(b.dataset.vote));
   else if (b.dataset.host) hostTap(b.dataset.host);
 });
-function join() { if (db && ev?.run && !picking && !HOST) F.setDoc(F.doc(db, 'play', EVENT, 'guests', `${ev.run}_${phone}`), {run: ev.run, side, phone}).catch(() => {}); }
+function join() { if (db && ev?.run && !joining && !HOST) F.setDoc(F.doc(db, 'play', EVENT, 'guests', `${ev.run}_${phone}`), {run: ev.run, phone}).catch(() => {}); }
 function vote(choice) {
   if (ev?.phase !== 'open') return;
   const key = voteKey(), before = keep.get(key) ?? '', {run, n} = ev;
   keep.set(key, String(choice)); note = ''; render();
-  F.setDoc(F.doc(db, 'play', EVENT, 'votes', `${run}_${n}_${phone}`), {run, n, side, choice, phone}).catch(() => {
+  F.setDoc(F.doc(db, 'play', EVENT, 'votes', `${run}_${n}_${phone}`), {run, n, choice, phone}).catch(() => {
     if (keep.get(key) !== String(choice)) return; // a newer tap has taken over
     keep.set(key, before); if (voteKey() === key) { note = 'That one was just too late.'; render(); }
   });
@@ -128,7 +123,7 @@ async function connect() {
     const old = ev; ev = d.data() ?? null;
     if (ev && ev.run !== old?.run) join();
     if (!HOST && (ev?.phase !== old?.phase || ev?.n !== old?.n)) note = '';
-    if (!picking || HOST) render();
+    if (!joining || HOST) render();
   }, () => setTimeout(listen, 3000));
   listen();
 }
@@ -146,18 +141,14 @@ function hostListen() {
   stop.push(F.onSnapshot(F.doc(db, 'play', EVENT, 'private', 'questions'), (d) => { list = d.data()?.list ?? []; render(); }, no));
   stop.push(F.onSnapshot(F.collection(db, 'play', EVENT, 'votes'), (s) => { votes = s.docs.map((d) => d.data()); render(); }, no));
 }
-function tally(run, upTo) { // each side's share of right answers, because the sides are different sizes
-  const t = {bride: [0, 0], groom: [0, 0]};
-  for (const v of votes) if (v.run === run && v.n <= upTo) { t[v.side][1]++; if (v.choice === list[v.n - 1]?.answer) t[v.side][0]++; }
-  const p = ([a, b]) => (b ? Math.round((a / b) * 100) : null); return {bride: p(t.bride), groom: p(t.groom)};
-}
+const totals = (run, n) => { const c = [0, 0, 0, 0]; for (const v of votes) if (v.run === run && v.n === n) c[v.choice]++; return c; };
 function hostTap(what) {
   if (what === 'in') return U.signInWithPopup(auth, new U.GoogleAuthProvider()).catch(() => {});
   const run = ev?.run ?? Date.now(), n = ev?.n ?? 0, put = (phase, k, extra) => F.setDoc(F.doc(db, 'play', EVENT), {run, n: k, of: list.length, phase, ...(k && phase !== 'lobby' ? {question: list[k - 1].question, options: list[k - 1].options} : {}), ...extra});
-  const q = list[n - 1], shown = () => ({answer: q.answer, line: q.line, score: tally(run, n)});
+  const q = list[n - 1], shown = () => ({answer: q.answer, line: q.line, totals: totals(run, n)});
   const act = {
     next: () => put('open', n + 1), lock: () => put('locked', n), reveal: () => put('reveal', n, shown()), final: () => put('final', n, shown()),
-    reset: () => confirm('Start a fresh game? Scores go back to zero.') && F.setDoc(F.doc(db, 'play', EVENT), {run: Date.now(), n: 0, of: list.length, phase: 'lobby'}),
+    reset: () => confirm('Start a fresh game? Votes go back to zero.') && F.setDoc(F.doc(db, 'play', EVENT), {run: Date.now(), n: 0, of: list.length, phase: 'lobby'}),
   }[what]; Promise.resolve(act?.()).catch(() => { note = 'That did not go through. Try again.'; render(); });
 }
 function renderHost() {
@@ -166,7 +157,7 @@ function renderHost() {
   if (!list) { main.innerHTML = `<h1>Remote</h1><p>${note || 'Connecting...'}</p>`; return; }
   const ph = ev?.phase, n = ev?.n ?? 0, cast = votes.filter((v) => v.run === ev?.run && v.n === n).length, done = ph === 'reveal' || ph === 'final';
   main.innerHTML = list.length ? `<h1>Remote</h1><p class="small">${EVENT === 'test' ? 'Test game' : EVENT === 'shadi' ? 'Shadi' : 'Walima'}. Question ${n} of ${list.length}, ${esc(ph ?? 'not started')}, ${cast} votes</p><p>${esc(ev?.question ?? '')}</p>
-    <div class="host list">${b('next', `Send question ${Math.min(n + 1, list.length)}`, n < list.length && ph !== 'open' && ph !== 'locked', true)}${b('lock', 'Lock votes', ph === 'open')}${b('reveal', 'Show the answer', ph === 'open' || ph === 'locked')}${b('final', 'Show who won', done && n === list.length)}${b('reset', 'Start a fresh game', true)}</div><p class="small">${note || 'Use this only when the film’s own player isn’t running.'}</p>` : `<h1>Remote</h1><p>Open the film’s player once while signed in. It saves the questions here.</p>`;
+    <div class="host list">${b('next', `Send question ${Math.min(n + 1, list.length)}`, n < list.length && ph !== 'open' && ph !== 'locked', true)}${b('lock', 'Lock votes', ph === 'open')}${b('reveal', 'Show the answer', ph === 'open' || ph === 'locked')}${b('final', 'Thank everyone', done && n === list.length)}${b('reset', 'Start a fresh game', true)}</div><p class="small">${note || 'Use this only when the film’s own player isn’t running.'}</p>` : `<h1>Remote</h1><p>Open the film’s player once while signed in. It saves the questions here.</p>`;
 }
 </script>
 </body>
