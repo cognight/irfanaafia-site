@@ -11,17 +11,15 @@
   var query = new URLSearchParams(location.search);
   var practice = C.practice === true && query.has("practice");
 
-  // ---------- which event, which side ----------
+  // ---------- which event ----------
   function eventNow() {
     var e = query.get("e");
     return C.events[e] ? e : (Date.now() >= Date.parse(C.walimaFrom) ? "walima" : "shadi");
   }
   function folder() { return practice ? "practice" : eventNow(); }
-  function side() { var s = S.recall("side." + folder()); return s === "men" || s === "women" ? s : null; }
-  var sideName = { men: "Men’s side", women: "Women’s side" };
 
   // ---------- moving between screens ----------
-  var screens = ["start", "side", "camera", "preview", "list", "one", "help", "hold"], now = "start", afterSide = null;
+  var screens = ["start", "camera", "preview", "list", "one", "help", "hold"], now = "start";
   function show(id) {
     screens.forEach(function (s) { $(s).hidden = s !== id; });
     now = id;
@@ -33,7 +31,7 @@
   window.addEventListener("popstate", function () { // the phone's Back button goes back one screen, not out of the page
     if (now === "one") { show("list"); }
     else if (now === "hold") show("preview");
-    else if (now === "list" || now === "preview" || (now === "side" && (shot || clip))) { if (now === "side") show("preview"); else toCamera(); }
+    else if (now === "list" || now === "preview") toCamera();
     else { show("start"); return; }
   });
   function toast(t, ms) { var e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { e.hidden = true; }, ms || 3200); }
@@ -356,7 +354,7 @@
   function useClip(c) {
     clearShot(); fromPhone = false; clip = c; clip.url = URL.createObjectURL(c.blob);
     $("preview").classList.add("is-clip"); $("save").disabled = false; $("again").textContent = "Retake";
-    show("preview"); sideLine();
+    show("preview");
     clipView.muted = false; clipView.src = clip.url;
     var go = clipView.play(); if (go && go.catch) go.catch(function () { if (!clip) return; clipView.muted = true; var g = clipView.play(); if (g && g.catch) g.catch(function () {}); });
   }
@@ -386,7 +384,7 @@
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { shutter.addEventListener(n, letGo); });
   shutter.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
-  function useRaw(c) { clearShot(); raw = c; $("preview").classList.remove("is-clip"); show("preview"); $("again").textContent = fromPhone ? "Choose again" : "Retake"; sideLine(); compose(); }
+  function useRaw(c) { clearShot(); raw = c; $("preview").classList.remove("is-clip"); show("preview"); $("again").textContent = fromPhone ? "Choose again" : "Retake"; compose(); }
 
   function compose() {
     if (!raw) return;
@@ -428,7 +426,7 @@
 
   // ---------- a picture from the phone's own photos or own camera ----------
   var fromPhone = false;
-  function choose(which) { fromPhone = which; withSide(function () { (which === "camera" ? $("file-camera") : $("file-pick")).click(); }); }
+  function choose(which) { fromPhone = which; (which === "camera" ? $("file-camera") : $("file-pick")).click(); }
   function picked(e) {
     var f = e.target.files && e.target.files[0]; e.target.value = "";
     if (!f) return;
@@ -451,27 +449,22 @@
     im.src = url;
   }
 
-  // ---------- the side question ----------
-  function withSide(f) { if (side()) { f(); return; } afterSide = f; show("side"); }
-  function sideLine() { $("change-side").textContent = side() ? sideName[side()] + " (change)" : "Which side?"; }
-
   // ---------- sending ----------
   function send() {
     var b = $("send"); if (b.disabled || !(raw || clip)) return;
     b.disabled = true;
-    var by = $("by").value.trim(), msg = $("msg").value.trim(), film = clip, what = film ? "video" : "photo";
+    var film = clip, what = film ? "video" : "photo";
     (film ? Promise.resolve({ img: film.blob, th: film.th }) : compose.done).then(function (s) {
       s = s || shot; if (!s) throw new Error("not ready");
       return Promise.all([bytes(s.img), bytes(s.th)]);
     }).then(function (r) {
-      S.remember("by", by);
-      var p = { ev: folder(), side: side(), by: by, msg: msg, at: Date.now(), img: film ? null : r[0], th: r[1] };
+      var p = { ev: folder(), side: C.side, at: Date.now(), img: film ? null : r[0], th: r[1] };
       if (film) p.vid = film.kind;
       return S.add(p, film ? r[0] : null);
     }).then(function (r) {
-      b.disabled = false; $("msg").value = "";
+      b.disabled = false;
       var off = navigator.onLine === false;
-      $("thanks-big").textContent = by ? "Thank you, " + by.split(/\s+/)[0] + "!" : "Thank you!";
+      $("thanks-big").textContent = "Thank you!";
       $("thanks-small").textContent = !r.kept ? "Please keep this page open until your " + what + " is sent." : off ? "No internet right now. Your " + what + " is safe on this phone and will go when the signal is back." : "Your " + what + " is on its way to Aafia and Irfan.";
       $("thanks").hidden = false;
       setTimeout(function () { $("thanks").hidden = true; }, !r.kept || off ? 3400 : 1500);
@@ -582,7 +575,7 @@
 
   // ---------- buttons ----------
   function on(id, f) { $(id).addEventListener("click", f); }
-  on("open", function () { useLive = true; withSide(toCamera); });
+  on("open", function () { useLive = true; toCamera(); });
   on("start-pick", function () { choose("pick"); });
   on("pick", function () { choose("pick"); });
   on("help-pick", function () { choose("pick"); });
@@ -599,16 +592,11 @@
   on("shutter", function () { if (rec || Date.now() - skipClick < 700) return; fromPhone = false; take(); });
   on("mine", function () { show("list"); drawList(); });
   on("chip", function () { show("list"); drawList(); });
-  on("list-back", function () { useLive ? withSide(toCamera) : help("phone"); });
+  on("list-back", function () { useLive ? toCamera() : help("phone"); });
   on("again", function () { if (fromPhone) choose(fromPhone); else toCamera(); });
   on("save", save);
   on("send", send);
   on("hold-close", function () { show("preview"); sizeFinal(); });
-  on("change-side", function () { afterSide = function () { show("preview"); sideLine(); sizeFinal(); }; show("side"); });
-  on("add-words", function () { var f = $("fields"); f.hidden = !f.hidden; this.setAttribute("aria-expanded", !f.hidden); if (!f.hidden) $("by").focus(); sizeFinal(); });
-  Array.prototype.forEach.call(document.querySelectorAll("[data-side]"), function (b) {
-    b.addEventListener("click", function () { S.remember("side." + folder(), b.dataset.side); var f = afterSide; afterSide = null; (f || toCamera)(); });
-  });
   Array.prototype.forEach.call(document.querySelectorAll(".arrow"), function (b) { b.addEventListener("click", function () { turnLook(+b.dataset.step); }); });
   $("grid").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
@@ -631,7 +619,6 @@
   // ---------- start ----------
   $("start-date").textContent = C.events[eventNow()].date;
   $("practice").hidden = !practice;
-  $("by").value = S.recall("by") || "";
   L.load(); L.whenReady(function () { layout(); if (now === "preview") compose(); });
   S.start();
   if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(function () {});

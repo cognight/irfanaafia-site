@@ -3,11 +3,14 @@ window.CAMERA = {
   // Where photos are sent, one address for each side of the hall.
   sendTo: { men: "https://script.google.com/macros/s/AKfycbxpbEkskLc9zeF-0Tqy_npUbIzKpZlVCALVWPJdHD1zJeEKz10pvppg5NNDRGwYuYIMNQ/exec", women: "https://script.google.com/macros/s/AKfycbxpbEkskLc9zeF-0Tqy_npUbIzKpZlVCALVWPJdHD1zJeEKz10pvppg5NNDRGwYuYIMNQ/exec" },
 
+  // Every new photo and video is saved to this side, so it all lands on Aafia's review page first. Guests are never asked.
+  side: "women",
+
   events: {
     shadi:  { name: "Shadi",  date: "January 5, 2027" },
     walima: { name: "Walima", date: "January 11, 2027" }
   },
-  // From this moment the page is the Walima camera (new date on the frames, and it asks the side again).
+  // From this moment the page is the Walima camera (new date on the frames).
   walimaFrom: "2027-01-08T12:00:00-06:00",
 
   longSide: 2048,      // photos are made this big, at most, on the long side

@@ -59,7 +59,7 @@
     var a = new Uint8Array(n); crypto.getRandomValues(a);
     return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
   }
-  // small things to remember: this phone's own number, name, side for each event
+  // small things to remember: this phone's own number
   function remember(k, v) { try { localStorage.setItem("cam." + k, v); } catch (e) {} small[k] = v; }
   var small = {};
   function recall(k) { if (small[k] !== undefined) return small[k]; try { return localStorage.getItem("cam." + k); } catch (e) { return null; } }

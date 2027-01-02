@@ -40,8 +40,6 @@ h2 { font: 400 29px/1.2 var(--serif); color: var(--gilt); text-wrap: balance; }
 /* sheets: one question at a time */
 .sheet { z-index: 5; display: flex; overflow-y: auto; background: radial-gradient(120% 70% at 50% 0, #6A1728, var(--wine) 45%, var(--night)); }
 .sheet-in { margin: auto; width: 100%; max-width: 460px; padding: calc(28px + var(--safe-t)) 24px calc(28px + var(--safe-b)); display: grid; gap: 16px; text-align: center; }
-.sides { display: grid; gap: 16px; margin: 10px 0; }
-.sides .btn { min-height: 92px; border-radius: 46px; font-size: 25px; }
 .help { font-weight: 500; color: #F6E6DA; }
 .sheet ol { margin: 0; padding-left: 1.3em; text-align: left; font-weight: 500; display: grid; gap: 10px; }
 .sheet-in > img { max-width: 100%; max-height: 52vh; margin: 0 auto; border-radius: 10px; box-shadow: 0 0 0 2px var(--gold); }
@@ -110,8 +108,6 @@ h2 { font: 400 29px/1.2 var(--serif); color: var(--gilt); text-wrap: balance; }
 .fields { display: grid; gap: 8px; margin-top: 10px; }
 .fields input, .fields textarea { width: 100%; padding: 12px 14px; border: 1.5px solid var(--gold); border-radius: 12px; background: var(--ivory); color: var(--ink); font-size: 18px; font-weight: 500; resize: none; }
 .promise { margin: 8px 0; font-size: 15px; font-weight: 500; color: #F6E6DA; }
-.extras { display: flex; justify-content: space-between; gap: 6px; font-size: clamp(13px, 4vw, 16px); }
-.extras .line { padding: 6px 2px; white-space: nowrap; }
 .two { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; }
 .two .btn { min-height: 52px; padding: 8px 10px; font-size: 17px; }
 
@@ -149,13 +145,11 @@ h2 { font: 400 29px/1.2 var(--serif); color: var(--gilt); text-wrap: balance; }
   #shutter { width: 78px; height: 78px; }
   #preview { flex-direction: row; }
   .shot { height: 100%; }
-  .extras { flex-wrap: wrap; justify-content: center; gap: 0 18px; }
   .panel { width: 44%; max-height: 100%; overflow-y: auto; margin: auto 0; padding-top: 8px; }
   .arch { max-width: none; }
   .arch-art { object-position: 50% 22%; }
   .arch-words { top: 7%; left: 36%; right: 36%; }
   .arch-foot { left: 12%; right: 12%; bottom: 14px; grid-template-columns: 1fr 1fr; align-items: center; }
-  .sides { grid-template-columns: 1fr 1fr; }
 }
 @media (orientation: landscape) and (max-height: 330px) { .deck { gap: 2px; } .hint, .slide { margin-top: 2px; font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { #thanks circle, #thanks path, #shutter i { animation: none; transition: none; } }
